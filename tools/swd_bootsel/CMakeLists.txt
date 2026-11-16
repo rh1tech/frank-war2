@@ -1,5 +1,17 @@
-# frank-diablo — RAM-only "go to BOOTSEL" image (tools/swd_bootsel.sh)
+# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# https://github.com/rh1tech/frank-war2
+#
+# Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation, either version 3 of the License, or (at your option)
+# any later version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE
+# file for details.
+#
 # SPDX-License-Identifier: GPL-3.0-or-later
+#
+# RAM-only "go to BOOTSEL" image (tools/swd_bootsel.sh)
 cmake_minimum_required(VERSION 3.13)
 set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/../../boards)
 set(PICO_BOARD frank_m2_rp2350b)

@@ -1,6 +1,18 @@
 #!/usr/bin/env python3
+# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# https://github.com/rh1tech/frank-war2
 #
-# frank-war2 — rip the music from the Warcraft II CD image (BIN/IMG + CUE,
+# Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation, either version 3 of the License, or (at your option)
+# any later version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE
+# file for details.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# rip the music from the Warcraft II CD image (BIN/IMG + CUE,
 # Red Book audio tracks after the data track) into IMA-ADPCM WAV files the
 # firmware streams from the SD card (src/war2port/w2_music.c).
 #
@@ -10,8 +22,6 @@
 # tracks 2..17 become ast1..ast16.
 #
 # Needs ffmpeg (adpcm_ima_wav encoder).
-#
-# SPDX-License-Identifier: AGPL-3.0-or-later
 import argparse, os, re, subprocess, sys
 
 SECTOR = 2352

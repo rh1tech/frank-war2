@@ -1,8 +1,20 @@
 #!/bin/bash
-# frank-war2 (from frank-diablo) — last resort for a hung board with no console: over SWD
+# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# https://github.com/rh1tech/frank-war2
+#
+# Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation, either version 3 of the License, or (at your option)
+# any later version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE
+# file for details.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# last resort for a hung board with no console: over SWD
 # (the debug probe), halt it, load tools/swd_bootsel into SRAM and run it.
 # It goes to BOOTSEL; nothing is written to flash. Then ./flash.sh works.
-# SPDX-License-Identifier: GPL-3.0-or-later
 set -e
 cd "$(dirname "$0")/.."
 [ -f "$PICO_SDK_PATH/pico_sdk_init.cmake" ] || export PICO_SDK_PATH=$HOME/pico/pico-sdk

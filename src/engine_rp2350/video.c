@@ -1,11 +1,24 @@
 /*
- * frank-war2 — the engine on the board: video. The engine draws into
+ * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * https://github.com/rh1tech/frank-war2
+ *
+ * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE
+ * file for details.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+/*
+ * the engine on the board: video. The engine draws into
  * w2_screen (320 x 240 BGR555, SRAM); at each frame's end it is copied into
  * the scan frame during the vertical blank, and the HDMI line callback
  * sends each of its rows twice (640 x 480). The firmware's own screens
  * (src/rp2350/shell.c) are copied in instead while they are shown.
- *
- * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 #include <string.h>
 

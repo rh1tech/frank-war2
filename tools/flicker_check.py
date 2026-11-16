@@ -1,11 +1,23 @@
 #!/usr/bin/env python3
-# frank-castle — record the HDMI capture for a while and report frames that
+# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# https://github.com/rh1tech/frank-war2
+#
+# Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation, either version 3 of the License, or (at your option)
+# any later version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE
+# file for details.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# record the HDMI capture for a while and report frames that
 # differ from their neighbours inside a region (default: the shell's panel,
 # leaving out the margins where the drips fall). A steady screen has no
 # changed frames; a flicker shows as a frame that differs from both
 # neighbours while those two agree.
 # Usage: tools/flicker_check.py SECONDS OUT_DIR [x0 y0 x1 y1]  (640x480 coords)
-# SPDX-License-Identifier: AGPL-3.0-or-later
 import glob
 import os
 import subprocess

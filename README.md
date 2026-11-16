@@ -5,10 +5,18 @@ plays, on the FRANK M2 board (RP2350B, 8 MB PSRAM). It has HDMI picture and
 sound (or the I2S DAC), USB keyboard and mouse, and reads the PSX disc's own
 files from the microSD card.
 
-The game engine (`engine/`) has the simulation and the PSX interface (status
-bar, command pop-up, dialogs, front end, briefings, statistics, finales,
-credits, saved games, films and the attract demo), all drawn from the disc's
-art at the PSX's 320x240, shown line-doubled at 640x480@60.
+> **Disclaimer.** This is an unofficial fan project. It is not affiliated
+> with, endorsed by or connected to Blizzard Entertainment or Activision
+> Blizzard in any way. Warcraft is a trademark or registered trademark of
+> Blizzard Entertainment, Inc. No game data is included: you need your own
+> copy of the game.
+
+The code is written from scratch: it contains no code of the original game,
+and it uses only the data files from your own disc. The game engine
+(`engine/`) has the simulation and the PSX interface (status bar, command
+pop-up, dialogs, front end, briefings, statistics, finales, credits, saved
+games, films and the attract demo), all drawn from the disc's art at the
+PSX's 320x240, shown line-doubled at 640x480@60.
 
 ## How it works
 
@@ -84,6 +92,18 @@ The PSX pad's functions on the keyboard and mouse:
 - The Mac front end: `tools/front.sh` (a window), or headless pictures with
   `W2_FRONT_FLOW` / `W2_FRONT_INPUT` / `W2_FRONT_OUT`.
 - HDMI capture: `tools/grab.sh` for frames and `tools/cap_audio.sh` for sound.
+
+## License
+
+Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
+
+https://github.com/rh1tech/frank-war2
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See [LICENSE](LICENSE). The drivers in `drivers/` keep their own
+licenses, given in their files.
 
 ## Credits
 

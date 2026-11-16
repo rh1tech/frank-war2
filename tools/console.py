@@ -1,6 +1,18 @@
 #!/usr/bin/env python3
+# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# https://github.com/rh1tech/frank-war2
 #
-# frank-diablo — console helper (from frank-quake2's uart.py).
+# Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
+#
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License as published by the Free
+# Software Foundation, either version 3 of the License, or (at your option)
+# any later version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE
+# file for details.
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# console helper (from frank-quake2's uart.py).
 #
 #   tools/console.py cap SECONDS [OUT]       capture the log (default: stdout)
 #   tools/console.py cmd "LINE" [SECONDS]    send a "~C LINE~" console command, capture
@@ -19,8 +31,6 @@
 #
 # Port: $DX_TTY, else the board's USB CDC console (USB_HID=OFF builds; the
 # bench has no UART). The CDC port goes away on every reboot: capture reopens it.
-#
-# SPDX-License-Identifier: GPL-3.0-or-later
 import os, re, sys, time
 
 import serial
