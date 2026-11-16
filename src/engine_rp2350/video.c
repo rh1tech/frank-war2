@@ -1,0 +1,73 @@
+/*
+ * frank-war2 — the engine on the board: video. The engine draws into
+ * w2_screen (320 x 240 BGR555, SRAM); at each frame's end it is copied into
+ * the scan frame during the vertical blank, and the HDMI line callback
+ * sends each of its rows twice (640 x 480). The firmware's own screens
+ * (src/rp2350/shell.c) are copied in instead while they are shown.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+#include <string.h>
+
+#include "pico/stdlib.h"
+#include "psx_video.h"
+
+#include "board.h"
+#include "render.h"
+
+static uint16_t scan[W2_SCREEN_H][W2_SCREEN_W] __attribute__((aligned(4)));
+static uint16_t black[PSXV_OUT_W] __attribute__((aligned(4)));
+static volatile bool overlay_on, held_black;
+volatile uint32_t board_vsyncs, board_lines;
+
+static void __not_in_flash_func(on_vsync)(void) { board_vsyncs++; }
+
+static void __not_in_flash_func(on_line)(uint32_t out_line, psxv_line_t *line) {
+    board_lines++;
+    if (held_black) {
+        line->pixels = black, line->mode = PSXV_LINE_NATIVE;
+        return;
+    }
+    line->pixels = scan[(out_line >> 1) % W2_SCREEN_H];
+    line->mode = PSXV_LINE_DOUBLE;
+}
+
+void board_video_init(void) {
+    psxv_set_line_callback(on_line);
+    psxv_set_vsync_callback(on_vsync);
+}
+
+static void wait_vsync(void) {
+    uint32_t v = board_vsyncs;
+    absolute_time_t end = make_timeout_time_ms(40);
+    while (board_vsyncs == v && !time_reached(end)) tight_loop_contents();
+}
+
+void board_present(void) {
+    if (overlay_on) return;
+    wait_vsync();
+    memcpy(scan, w2_screen, sizeof scan);
+}
+
+/* src/rp2350/shell.c's screens: `fb` is width x 240 (320 or 640), NULL: the game again */
+void Video_SetOverlay(const uint16_t *fb, int width) {
+    if (!fb) {
+        overlay_on = false;
+        return;
+    }
+    wait_vsync();
+    for (int y = 0; y < W2_SCREEN_H; y++)
+        for (int x = 0; x < W2_SCREEN_W; x++) scan[y][x] = fb[y * width + (width == 640 ? 2 * x : x)];
+    overlay_on = true;
+}
+
+void Video_PsramPace(void) {}
+
+void Video_HoldBlack(bool on) { held_black = on; }
+
+int board_scan_nonzero(void) {
+    int n = 0;
+    for (int y = 0; y < W2_SCREEN_H; y++)
+        for (int x = 0; x < W2_SCREEN_W; x++) n += scan[y][x] != 0;
+    return n;
+}

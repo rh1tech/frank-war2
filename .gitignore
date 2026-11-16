@@ -1,0 +1,17 @@
+build/
+build-*/
+release/
+saves/
+.DS_Store
+__pycache__/
+# game data is never committed
+*.WAR
+*.SUD
+*.CUD
+*.img
+*.bin
+*.cue
+*.ccd
+*.sub
+*.iso
+ast*.wav
