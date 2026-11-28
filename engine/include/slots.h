@@ -27,7 +27,5 @@ void w2_slots_init(void);
 w2_unit *w2_slot_alloc(int owner);
 void w2_slot_free(w2_unit *u);
 void w2_change_owner(w2_unit *u, int owner);
-/* the current per-player unit limit */
-int w2_unit_limit(void);
 
 #endif

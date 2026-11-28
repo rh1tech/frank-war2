@@ -26,14 +26,11 @@
 /* pc_video.c */
 void board_video_init(void);  /* before psxv_start: the line and vsync callbacks */
 void board_present(void);     /* the frame done: its palette shown from the next vertical blank */
-uint32_t board_beam(void);    /* the row being scanned out */
 void board_wait_below_view(void); /* until just after the scan has passed the view */
 void board_palette_update(void); /* a changed palette shown from the next vertical blank */
 void board_wait_vsync(void);
 void board_cursor(int shape, int x, int y); /* the cursor laid over at scan-out (-1: none) */
 extern volatile uint32_t board_vsyncs, board_lines;
-void Video_SetOverlay(const uint16_t *fb, int width);
-void Video_PsramPace(void);
 void Video_HoldBlack(bool on);
 
 /* pc_input.c */

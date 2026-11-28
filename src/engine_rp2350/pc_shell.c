@@ -547,7 +547,6 @@ static void screen(const char *bar) {
     if (!bg) bg = frank_psram_malloc((size_t)W * H);
     if (!panel_bg) panel_bg = frank_psram_malloc((size_t)(PX1 - PX0) * (PY1 - PY0));
     /* without the copy (memory short, late in a game) it is drawn still */
-    Video_SetOverlay(NULL, 0);
     Video_HoldBlack(true); /* not seen while it is drawn */
     make_palette();
     show_palette(pal);
@@ -615,9 +614,3 @@ static void vlog(uint8_t ink, const char *fmt, va_list ap) {
     }
 SHELL_PRINT(shell_printf, T_TEXT)
 SHELL_PRINT(shell_highlight, T_HI)
-SHELL_PRINT(shell_errorf, T_ERR)
-SHELL_PRINT(shell_dim, T_DIM)
-
-/* the PSX shell's settings page: not on this screen */
-uint16_t *shell_hires(void) { return NULL; }
-void shell_show(void) {}

@@ -31,8 +31,7 @@ void board_video_init(void);
 void board_present(void); /* w2_screen to the scan frame, at the next vsync */
 extern volatile uint32_t board_vsyncs;
 /* src/rp2350/shell.c's side of the video */
-void Video_SetOverlay(const uint16_t *fb, int width);
-void Video_PsramPace(void);
+void Video_SetOverlay(const uint16_t *fb); /* a 320 x 240 BGR555 screen, NULL: the game */
 void Video_HoldBlack(bool on);
 
 /* audio.c */

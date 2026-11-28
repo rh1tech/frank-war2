@@ -20,7 +20,7 @@
  */
 
 /*
- * ui_font.c — 6x8 bitmap font for the MSX loader overlay.
+ * font6x8.c — 6x8 bitmap font (from the MSX loader overlay).
  *
  * Glyphs span ASCII 32..126 (95 printable characters). Each glyph is 8
  * rows × 8 bits wide but only the top 6 bits per row are used — the

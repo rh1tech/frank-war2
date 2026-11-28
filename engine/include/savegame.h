@@ -27,6 +27,5 @@ int w2_save_title(const char *path, char title[33]); /* 0, or -1: no such file *
 int w2_save_check(const char *path, size_t ui_len); /* 0: a game this build can read */
 /* the same back; the interface's bytes into ui (ui_len must match); 0, or -1 (nothing changed) */
 int w2_save_read(const char *path, void *ui, size_t ui_len);
-int w2_save_supported(void);
 
 #endif

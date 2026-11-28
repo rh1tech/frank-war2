@@ -26,8 +26,6 @@
 int w2_flow_frame(const w2_ui_input *in);
 /* the song asked for; the serial changes with every new song */
 void w2_flow_song(int *serial, int *when, int *race);
-/* the view origin while a game runs (for the sound placement) */
-void w2_flow_view(int *vx, int *vy);
 /* a clock in microseconds (the platform's, optional) and the last game frame's simulation,
  * map and interface times */
 extern uint32_t (*w2_clock_us)(void);

@@ -32,8 +32,6 @@ int pc_dat_open(void); /* 0, or -1 when MAINDAT is missing (the others are optio
 void pc_dat_close(void);
 /* entry k of a file, unpacked into a new buffer (free() it); NULL when absent */
 uint8_t *pc_dat_load(int file, unsigned k, uint32_t *size);
-/* where a stored (not packed) entry's bytes lie in its file, for streaming; 0 or -1 */
-int pc_dat_span(int file, unsigned k, uint32_t *offset, uint32_t *size);
 size_t pc_dat_read(int file, uint32_t offset, void *dst, size_t len);
 
 /* ---- the picture (gfx.c) ---- */
@@ -67,8 +65,6 @@ void pc_clip_all(void);
 
 /* frame f of g with its box's top left at (x, y); mirrored left to right; remap: NULL or 256 bytes */
 void pc_blit(const pc_grp *g, int f, int x, int y, int mirror, const uint8_t *remap);
-/* the same, only every other pixel (a checkerboard), for ghosts */
-void pc_blit_dither(const pc_grp *g, int f, int x, int y, const uint8_t *remap);
 void pc_fill(int x, int y, int w, int h, uint8_t c);
 void pc_box(int x, int y, int w, int h, uint8_t c); /* an outline */
 /* a plain bitmap entry (u16 w, u16 h, w*h bytes) at (x, y) */
@@ -106,7 +102,6 @@ int pc_view_map(unsigned map_id); /* after a map is loaded: its DOS tiles; 0 or 
 void pc_view_draw(int vx, int vy);
 extern int pc_view_all; /* everything shown, no fog (testing) */
 extern void (*pc_view_overlay)(void); /* drawn over each band of the view, clipped to it */
-int pc_view_era(void);
 uint8_t pc_view_cell_colour(int k); /* the minimap's colour of cell k */
 const pc_grp *pc_view_sprite(int group);
 
@@ -163,7 +158,6 @@ void pc_settings_load(void);            /* $W2_CONFIG (/war2/frank.cfg) */
 /* ---- sounds (sounds.c) ---- */
 
 int pc_sounds_load(int race); /* the race's voices and effects; 0 or -1 */
-int pc_wav_decode(const uint8_t *d, uint32_t n, int16_t **pcm, int *len, int *rate);
 int pc_wav_data(const uint8_t *d, uint32_t n, const uint8_t **data, int *len, int *rate, int *bits);
 
 #endif

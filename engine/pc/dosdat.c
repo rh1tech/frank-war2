@@ -151,12 +151,3 @@ bad:
     free(out);
     return NULL;
 }
-
-int pc_dat_span(int file, unsigned k, uint32_t *offset, uint32_t *size) {
-    const dat *d = &dats[file];
-    uint32_t ext = extent(d, k);
-    uint8_t head[4];
-    if (!ext || pc_dat_read(file, d->at[k], head, 4) != 4 || le32(head) >> METHOD_SHIFT) return -1;
-    *offset = d->at[k] + 4, *size = le32(head) & SIZE_BITS;
-    return *size <= ext - 4 ? 0 : -1;
-}

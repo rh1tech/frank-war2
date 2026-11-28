@@ -21,8 +21,6 @@
 
 #define W2_MISSILE_TYPES 30
 
-int w2_missile_splash(int type);
-int w2_missile_no_armor(int type);
 int w2_missile_min_range(int type);
 
 /* the lowest free slot, cleared; NULL if none */

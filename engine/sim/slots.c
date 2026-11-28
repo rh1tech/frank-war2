@@ -31,8 +31,6 @@ static void recompute_limit(void) {
     limit = active >= 2 ? W2_UNIT_SLOTS / active : W2_UNIT_SLOTS;
 }
 
-int w2_unit_limit(void) { return limit; }
-
 static void link_head(w2_unit *u) {
     u->next = w2_unit_list[u->owner];
     w2_unit_list[u->owner] = u;

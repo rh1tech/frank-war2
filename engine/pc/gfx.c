@@ -210,7 +210,6 @@ static PC_FAST void blit(const pc_grp *g, int f, int x, int y, int mirror, const
 }
 
 void pc_blit(const pc_grp *g, int f, int x, int y, int mirror, const uint8_t *remap) { blit(g, f, x, y, mirror, remap, 0); }
-void pc_blit_dither(const pc_grp *g, int f, int x, int y, const uint8_t *remap) { blit(g, f, x, y, 0, remap, 1); }
 
 void pc_fill(int x, int y, int w, int h, uint8_t c) {
     int x0 = x < pc_clip.x0 ? pc_clip.x0 : x, y0 = y < pc_clip.y0 ? pc_clip.y0 : y;

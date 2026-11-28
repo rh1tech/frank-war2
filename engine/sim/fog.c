@@ -106,9 +106,3 @@ void w2_fog_reset(void) {
     memset(w2_fog_local, V_ALL, W2_MAP_CAP * W2_MAP_CAP);
     memset(w2_fog_all, 0xFF, W2_MAP_CAP * W2_MAP_CAP);
 }
-
-void w2_fog_disable(void) {
-    memcpy(w2_fog_local, w2_fog_grey, W2_MAP_CAP * W2_MAP_CAP);
-    for (int k = 0, cells = w2_map_size * w2_map_size; k < cells; k++)
-        w2_fog_all[k] = w2_fog_local[k] != V_ALL ? 0 : (uint8_t)(1u << w2_local_slot);
-}

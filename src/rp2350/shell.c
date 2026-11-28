@@ -17,7 +17,7 @@
  * the firmware's own screens: a welcome screen (the boot log
  * in a glass panel over a night scene: the moon, Dracula's castle, bats
  * flying across the sky), the error screens (no SD card, no game disc, a
- * fatal error) and the settings window's surface.
+ * fatal error).
  *
  * The screens are 320x240 BGR555
  * frames in PSRAM that the scanout shows instead of the game's VRAM
@@ -38,20 +38,19 @@
 #include "hardware/regs/addressmap.h"
 #include "pico/stdlib.h"
 
-#include "fbcon.h"
 #include "font6x8.h"
 
 #ifndef CASTLE_VERSION
 #define CASTLE_VERSION "?"
 #endif
 
-extern void Video_SetOverlay(const uint16_t *fb, int width);
-extern void Video_PsramPace(void);
+extern void Video_SetOverlay(const uint16_t *fb);
 
 #define W 320
 #define H 240
 
 /* colours (BGR555) */
+#define BGR555(r, g, b) ((uint16_t)((((b) >> 3) << 10) | (((g) >> 3) << 5) | ((r) >> 3)))
 #define C_BG BGR555(0, 0, 0)
 #define C_TEXT BGR555(228, 228, 244)  /* white, a little blue */
 #define C_HI BGR555(240, 200, 104)    /* gold */
@@ -83,16 +82,13 @@ extern void Video_PsramPace(void);
 #define SEP2_Y (FOOT_Y - 5)
 #define LOG_COLS ((TX1 - TX0) / 6)
 
-/* the two screens; `scr` is the one being drawn, never the one shown. The
- * welcome and error screens are 320 wide, the settings 640 (hires: the
- * settings window's 8x10 cells); `sw` is the width in use. */
-#define HW 640
-static uint16_t fbs[2][HW * H] __attribute__((section(".psram_bss.shell"), aligned(64)));
+/* the two screens; `scr` is the one being drawn, never the one shown */
+static uint16_t fbs[2][W * H] __attribute__((section(".psram_bss.shell"), aligned(64)));
 /* the night scene without the bats, which fly over it */
 static uint16_t scene[W * H] __attribute__((section(".psram_bss.shell"), aligned(64)));
 /* the title's pixels: the bats fly behind them */
 static uint8_t front[W * H / 8] __attribute__((section(".psram_bss.shell")));
-static int back, sw = W;
+static int back;
 static uint16_t *scr;
 static bool dirty;
 bool shell_active;
@@ -104,11 +100,10 @@ static uint32_t shown_us;
  * buffer up to date so drawing can go on there. */
 static void present(void) {
     if (!dirty) return;
-    Video_SetOverlay(fbs[back], sw);
+    Video_SetOverlay(fbs[back]);
     /* row by row, letting the scanout's own PSRAM reads through */
     for (int y = 0; y < H; y++) {
-        Video_PsramPace();
-        memcpy(fbs[back ^ 1] + y * sw, fbs[back] + y * sw, (size_t)sw * 2);
+        memcpy(fbs[back ^ 1] + y * W, fbs[back] + y * W, (size_t)W * 2);
     }
     back ^= 1;
     scr = fbs[back];
@@ -239,7 +234,7 @@ static void bats_start(void) {
 
 void shell_tick(void) {
     if (!scr) return;
-    if (bats_on && sw == W) bats_frame();
+    if (bats_on) bats_frame();
     if (dirty) {
         present(); /* waits for the vblank */
     } else {
@@ -253,7 +248,6 @@ uint32_t shell_shown_ms(void) { return (time_us_32() - shown_us) / 1000u; }
 
 static void fill(int x0, int y0, int x1, int y1, uint16_t c) {
     for (int y = y0; y < y1; y++) {
-        Video_PsramPace();
         uint16_t *p = scr + y * W;
         for (int x = x0; x < x1; x++) p[x] = c;
     }
@@ -338,7 +332,6 @@ static void sky(void) {
             g = 18 + 12 * (y - 150) / 90;
             b = 70 + 12 * (y - 150) / 90;
         }
-        Video_PsramPace();
         uint16_t *p = scr + y * W;
         for (int x = 0; x < W; x++) {
             const int d = bayer[y & 3][x & 3];
@@ -431,7 +424,6 @@ static void castle(void) {
 /* the panel: the night seen through dark glass, SOTN's silver frame */
 static void panel(void) {
     for (int y = PY0; y < PY1; y++) {
-        Video_PsramPace();
         for (int x = PX0; x < PX1; x++) {
             const uint16_t p = scr[y * W + x];
             /* a quarter of the scene, over deep blue */
@@ -476,7 +468,6 @@ static void screen(const char *bar, const char *hint) {
         back = 0;
         scr = fbs[0];
     }
-    sw = W;
     dirty = true;
     memset(front, 0, sizeof(front));
     sky();
@@ -525,7 +516,7 @@ void shell_handover(void) {
 
 void shell_release(void) {
     if (!shell_active) return;
-    Video_SetOverlay(NULL, 0);
+    Video_SetOverlay(NULL);
     shell_active = false;
 }
 
@@ -533,7 +524,6 @@ void shell_release(void) {
 
 static void log_scroll(void) {
     for (int y = log_y0; y < log_y0 + 9 * (log_rows - 1); y++) {
-        Video_PsramPace();
         memcpy(scr + y * W + TX0, scr + (y + 9) * W + TX0, (size_t)(TX1 - TX0) * 2);
     }
     for (int y = log_y0 + 9 * (log_rows - 1); y < log_y0 + 9 * log_rows; y++) /* the glass again */
@@ -558,7 +548,7 @@ static void log_putc(char ch, uint16_t c) {
 }
 
 static void log_text(uint16_t c, const char *buf) {
-    if (!scr || sw != W) return; /* not while the settings are up */
+    if (!scr) return;
     for (const char *s = buf; *s;) { /* word wrap */
         if (*s != ' ' && *s != '\n') {
             int n = 0;
@@ -592,28 +582,3 @@ static void log_vprint(uint16_t c, const char *fmt, va_list ap) {
     }
 SHELL_PRINT(shell_printf, C_TEXT)
 SHELL_PRINT(shell_highlight, C_HI)
-SHELL_PRINT(shell_errorf, C_ERR)
-SHELL_PRINT(shell_dim, C_DIM)
-
-/* ---- The settings (ui_gfx.c draws it) ---- */
-
-uint16_t *shell_hires(void) {
-    if (!scr) {
-        back = 0;
-        scr = fbs[0];
-    }
-    if (sw != HW) {
-        sw = HW;
-        memset(scr, 0, (size_t)sw * H * 2);
-    }
-    /* the settings window covers the screen: no bats over it */
-    bats_on = false;
-    dirty = true;
-    return scr;
-}
-
-/* Show the page drawn so far (at the next vblank). */
-void shell_show(void) {
-    dirty = true;
-    present();
-}

@@ -14,7 +14,7 @@
  */
 
 /*
- * the firmware's own screens: welcome, errors, settings.
+ * the firmware's own screens: welcome, errors.
  */
 #ifndef CASTLE_SHELL_H
 #define CASTLE_SHELL_H
@@ -36,19 +36,10 @@ void shell_handover(void);
 /* Lines into the panel's log (and the UART). */
 void shell_printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void shell_highlight(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-void shell_errorf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
-void shell_dim(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 /* One frame: the drips move and whatever was drawn is shown, at vblank. */
 void shell_tick(void);
 /* Milliseconds since the welcome screen was drawn. */
 uint32_t shell_shown_ms(void);
-
-/* ---- the settings (settings.c, ui_gfx.c) ---- */
-
-/* The 640x240 hires screen being drawn (not the one shown). */
-uint16_t *shell_hires(void);
-/* Show what was drawn, at the next vblank. */
-void shell_show(void);
 
 #endif

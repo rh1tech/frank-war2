@@ -76,7 +76,6 @@ void pc_minimap_reset(void); /* the minimap's terrain made whole (a new game) */
 int pc_minimap_cell(int x, int y, int *cx, int *cy); /* the cell under screen point (x, y); 0 or -1 */
 int pc_cursor_shape(void);
 int pc_unit_icon(int type);
-const char *pc_unit_name(int type);
 /* an icon in a button frame at (x, y); pressed: drawn one pixel down and right */
 void pc_icon(int icon, int x, int y, int pressed);
 /* a button label without its hotkey and codes */

@@ -303,33 +303,6 @@ int pc_wav_data(const uint8_t *d, uint32_t n, const uint8_t **data, int *len, in
     return -1;
 }
 
-/* a RIFF WAVE (PCM, mono, 8-bit unsigned or 16-bit) into 16-bit samples; 0 or -1 */
-int pc_wav_decode(const uint8_t *d, uint32_t n, int16_t **pcm, int *len, int *rate) {
-    if (n < 12 || memcmp(d, "RIFF", 4) || memcmp(d + 8, "WAVE", 4)) return -1;
-    int bits = 0, channels = 1;
-    *rate = 0;
-    for (uint32_t at = 12; at + 8 <= n;) {
-        uint32_t size = le32(d + at + 4), body = at + 8;
-        if (size > n - body) size = n - body;
-        if (!memcmp(d + at, "fmt ", 4) && size >= 16) {
-            channels = d[body + 2] | d[body + 3] << 8;
-            *rate = (int)le32(d + body + 4), bits = d[body + 14];
-        } else if (!memcmp(d + at, "data", 4) && bits) {
-            int step = bits / 8 * (channels ? channels : 1), count = (int)(size / (uint32_t)step);
-            int16_t *out = malloc(sizeof *out * (size_t)(count ? count : 1));
-            if (!out) return -1;
-            for (int i = 0; i < count; i++) {
-                const uint8_t *s = d + body + (size_t)i * (size_t)step;
-                out[i] = bits == 8 ? (int16_t)((s[0] - 128) << 8) : (int16_t)(s[0] | s[1] << 8);
-            }
-            *pcm = out, *len = count;
-            return *rate ? 0 : -1;
-        }
-        at = body + size + (size & 1);
-    }
-    return -1;
-}
-
 /* a sample kept as the file has it: 8-bit samples straight from the WAV's data (half the memory
  * of 16-bit ones); the few 16-bit files are made 8-bit in place */
 static int load(const char *name, const uint8_t **u8, void **own, int *len, unsigned *pitch) {

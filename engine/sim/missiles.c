@@ -56,8 +56,6 @@ static const kind kinds[W2_MISSILE_TYPES] = {
     [27] = {A_MOVE_LOOP, 12, 0, 0, 0},  [28] = {A_MARKER, 0, 0, 0, 0},     [29] = {A_NONE, 0, 0, 0, 0},
 };
 
-int w2_missile_splash(int type) { return kinds[type].splash; }
-int w2_missile_no_armor(int type) { return kinds[type].no_armor; }
 int w2_missile_min_range(int type) { return kinds[type].min_range; }
 
 static int anim_of(int action) {

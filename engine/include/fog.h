@@ -25,7 +25,5 @@ extern uint8_t w2_fog_enabled;
 void w2_reveal(int cx, int cy, int n, int p);
 /* the periodic reset */
 void w2_fog_reset(void);
-/* turning fog off */
-void w2_fog_disable(void);
 
 #endif

@@ -102,8 +102,6 @@ static void song(int when, int r) { song_serial++, song_when = when, song_race =
 
 void w2_flow_song(int *serial, int *when, int *r) { *serial = song_serial, *when = song_when, *r = song_race; }
 
-void w2_flow_view(int *x, int *y) { *x = vx, *y = vy; }
-
 /* ---- data ---- */
 
 /* the title picture (a packed entry on the disc): u16 width, u16 height, u32 0,

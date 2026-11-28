@@ -173,9 +173,7 @@ add_executable(frank-war2
     src/engine_rp2350/files.c
     src/engine_rp2350/heap.c
     src/rp2350/shell.c
-    src/common/fbcon.c
     src/common/font6x8.c
-    src/common/ui_font.c
     $<TARGET_OBJECTS:w2_engine_core>
 )
 target_include_directories(frank-war2 PRIVATE src/engine_rp2350 src/rp2350 src/common engine/include engine/host)
@@ -213,9 +211,7 @@ add_executable(frank-war2-pc
     src/engine_rp2350/files.c
     src/engine_rp2350/heap.c
     src/engine_rp2350/pc_shell.c
-    src/common/fbcon.c
     src/common/font6x8.c
-    src/common/ui_font.c
     $<TARGET_OBJECTS:w2_pc_core>
 )
 target_include_directories(frank-war2-pc PRIVATE src/engine_rp2350 src/rp2350 src/common engine/include engine/host engine/pc)

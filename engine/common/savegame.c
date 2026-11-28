@@ -54,14 +54,6 @@ typedef struct header {
     uint64_t data_at, bss_at;
 } header;
 
-int w2_save_supported(void) {
-#ifdef DATA0
-    return 1;
-#else
-    return 0;
-#endif
-}
-
 #ifdef DATA0
 static int out(FILE *f, const void *p, size_t n) {
     counted += n;

@@ -751,8 +751,6 @@ void w2_dialog_front_open(void) {
 
 void w2_dialog_close(void) { current = -1, alert_on = 0; }
 
-int w2_dialog_open_now(void) { return current >= 0; }
-
 int w2_dialog_running(void) { return current == W2_DLG_AUTO; }
 
 int w2_dialog_at_main(void) { return front && current == W2_DLG_FRONT_MAIN && sub < 0 && !alert_on; }

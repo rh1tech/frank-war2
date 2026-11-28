@@ -45,10 +45,7 @@ static uint32_t palette_seen = ~0u;
 static volatile uint32_t beam;     /* the row being sent */
 static volatile uint32_t beam_at; /* when the scan reached the view's last row (464) */
 
-/* the firmware's own screens (src/rp2350/shell.c), BGR555, shown instead */
-static const uint16_t *volatile overlay;
-static volatile int overlay_w;
-static volatile bool held_black;
+static volatile bool held_black; /* the firmware's own screen being drawn (pc_shell.c) */
 static uint16_t black[PC_W] __attribute__((aligned(4)));
 
 /* the cursor: 8-bit pixels and an opaque mask, two slots in turn */
@@ -71,13 +68,6 @@ static void __not_in_flash_func(on_line)(uint32_t out_line, psxv_line_t *line) {
     board_lines++;
     if (held_black) {
         line->pixels = black, line->mode = PSXV_LINE_NATIVE;
-        return;
-    }
-    const uint16_t *o = overlay;
-    if (o) {
-        int w = overlay_w; /* 320 or 640 pixels by 240 rows: each row shown twice */
-        line->pixels = o + (out_line >> 1) * (uint32_t)w;
-        line->mode = w == PC_W ? PSXV_LINE_NATIVE : PSXV_LINE_DOUBLE;
         return;
     }
     uint32_t *dst = line_buf[out_line & (NSLOT - 1)];
@@ -158,9 +148,6 @@ void board_cursor(int shape, int x, int y) {
 /* the finished frame: its palette from the next vertical blank */
 void board_present(void) { board_palette_update(); }
 
-/* the row the scan-out is sending: 0..479 (it stays 479 through the vertical blank) */
-uint32_t board_beam(void) { return beam; }
-
 /* a moment just after the scan passed the view's last row: from there the view, drawn top to
  * bottom, stays ahead of the scan (2.4 ms to its first rows); later in the blank it may not */
 void board_wait_below_view(void) {
@@ -177,12 +164,4 @@ void board_wait_vsync(void) {
     while (board_vsyncs == v && !time_reached(end)) tight_loop_contents();
 }
 
-/* src/rp2350/shell.c's screens: `fb` is width x 240 (320 or 640) BGR555, NULL: the game again */
-void Video_SetOverlay(const uint16_t *fb, int width) {
-    overlay_w = width;
-    __dmb();
-    overlay = fb;
-}
-
-void Video_PsramPace(void) {}
 void Video_HoldBlack(bool on) { held_black = on; }

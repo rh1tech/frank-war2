@@ -76,7 +76,6 @@ extern int w2_set_speech, w2_set_ack, w2_set_building;
 
 int w2_dialog_load(const w2_group *tiles, const w2_group *font8, const w2_group *font16);
 void w2_dialog_open(int id);
-int w2_dialog_open_now(void);
 void w2_dialog_close(void);
 int w2_dialog_running(void); /* dialog 27 is open: the game runs under it */
 int w2_dialog_at_main(void); /* the main menu itself, nothing over it */

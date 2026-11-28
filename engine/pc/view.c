@@ -69,7 +69,6 @@ static const pc_grp *sprite[W2_SPRITE_GROUPS], *missile[MISSILE_TYPES], *shadow;
 
 int pc_view_all;
 void (*pc_view_overlay)(void);
-int pc_view_era(void) { return era; }
 
 static const pc_grp *set(unsigned entry) {
     for (int i = 0; i < nsets; i++)

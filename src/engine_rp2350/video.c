@@ -62,19 +62,16 @@ void board_present(void) {
     memcpy(scan, w2_screen, sizeof scan);
 }
 
-/* src/rp2350/shell.c's screens: `fb` is width x 240 (320 or 640), NULL: the game again */
-void Video_SetOverlay(const uint16_t *fb, int width) {
+/* src/rp2350/shell.c's screens: `fb` is 320 x 240, NULL: the game again */
+void Video_SetOverlay(const uint16_t *fb) {
     if (!fb) {
         overlay_on = false;
         return;
     }
     wait_vsync();
-    for (int y = 0; y < W2_SCREEN_H; y++)
-        for (int x = 0; x < W2_SCREEN_W; x++) scan[y][x] = fb[y * width + (width == 640 ? 2 * x : x)];
+    memcpy(scan, fb, sizeof scan);
     overlay_on = true;
 }
-
-void Video_PsramPace(void) {}
 
 void Video_HoldBlack(bool on) { held_black = on; }
 

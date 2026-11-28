@@ -115,8 +115,6 @@ const char *pc_str(int k) {
 
 const char *pc_str_psx(int k) { return pc_str(k >= 394 ? k - 3 : k); }
 
-const char *pc_unit_name(int type) { return type >= 0 && type < W2_TYPES ? pc_str(types[type].name) : ""; }
-
 /* the basic buttons' help texts (the PC strings hold only their hotkeys), PlayStation 394..412 */
 static const char *const basic_help[19] = {"MOVE", "STOP", "ATTACK", "REPAIR", "HARVEST LUMBER/MINE GOLD", "HAUL OIL",
                                            "BUILD BASIC STRUCTURE", "BUILD ADVANCED STRUCTURE", "", "RETURN WITH GOODS",

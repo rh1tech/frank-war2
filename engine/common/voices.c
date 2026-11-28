@@ -599,10 +599,6 @@ int w2_sound_busy_pcm(void) {
     return 0;
 }
 
-void w2_sound_stop_all(void) {
-    for (int i = 0; i < VOICES; i++) voices[i].s = NULL;
-}
-
 void w2_sound_play_entry(int k, unsigned pitch) {
     if (k >= 0 && k < nsamples && samples[k].len) start(&samples[k], pitch, 0);
 }

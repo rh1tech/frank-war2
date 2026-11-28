@@ -430,7 +430,6 @@ static int desk_frame(const w2_ui_input *in) {
 
 /* ---- the sequence ---- */
 
-int w2_brief_desk(void) { return stage != TRAVEL; }
 int w2_brief_music(void) { return stage == TRAVEL; }
 
 /* the films around the travel map */
