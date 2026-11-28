@@ -42,8 +42,10 @@ static FIL file __attribute__((section(".psram_bss.w2music")));
 static bool open_now;
 static int serial = -1, first, last, loop, track;
 static uint32_t data_left, rate, block_align, per_block, channels;
-static uint8_t block[MAX_BLOCK];
-static int16_t pcm[MAX_BLOCK * 2]; /* decoded frames: L, R */
+/* in PSRAM, as the file: only the game thread decodes (the SD driver
+ * bounces its DMA through SRAM), and SRAM is short on the PIO-USB boards */
+static uint8_t block[MAX_BLOCK] __attribute__((section(".psram_bss.w2music")));
+static int16_t pcm[MAX_BLOCK * 2] __attribute__((section(".psram_bss.w2music"))); /* decoded frames: L, R */
 static uint32_t frames, at, phase, step;
 
 static const int16_t steps[89] = {

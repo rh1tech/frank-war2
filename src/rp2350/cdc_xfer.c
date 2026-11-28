@@ -14,7 +14,7 @@
  */
 
 /*
- * Warcraft II (PSX) for RP2350 (from frank-diablo)
+ * Warcraft II for RP2350 (from frank-diablo)
  *
  * Files over the USB CDC console (tools/console.py get / put), raw bytes
  * straight to the stdio_usb driver (no CR/LF translation):

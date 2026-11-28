@@ -25,12 +25,17 @@
 
 #include "ff.h"
 #include "diskio.h" /* after ff.h: its types */
-#include "pico/multicore.h"
+#include "frank/audio.h"
+#include "frank/input.h"
+#include "frank/platform.h"
+#include "frank/storage.h"
+#include "hardware/sync.h"
 #include "pico/stdlib.h"
-#include "platform.h"
 #include "psx_video.h"
 #include "shell.h"
-#include "usbhid.h"
+#if W2_CDC_XFER
+#include "cdc_xfer.h"
+#endif
 
 #include "host.h"
 #include "pc.h"
@@ -48,6 +53,8 @@ void w2b_free(void *p);
 static bool view_drawn;
 /* long loads: the sound goes on, and the welcome screen moves */
 static void loading_idle(void) {
+    frank_watchdog_feed();
+    frank_crumb_tick();
     board_audio_fill();
     shell_tick();
 }
@@ -63,7 +70,7 @@ static void settings_apply(void) {
     board_mouse_speed(pc_settings.mouse);
 }
 
-static void restart(void) { platform_reboot(false); }
+static void restart(void) { frank_reboot_clean(false); }
 
 static void core1_main(void) {
     psxv_start(); /* the scan-out and the HDMI audio packets run on this core's IRQs */
@@ -101,14 +108,11 @@ static void rec_write(void) {
 }
 static bool released;
 
-static void console(void) {
-    int ch;
-    while ((ch = getchar_timeout_us(0)) >= 0) platform_uart_cmd(ch);
-#if CASTLE_USB_CONSOLE
-    extern int Platform_DebugCmdLine(char *out, int n);
-    extern int cdc_xfer_command(const char *line);
-    char line[600];
-    if (!Platform_DebugCmdLine(line, sizeof line) || cdc_xfer_command(line)) return;
+/* a "~C ...~" line frank-sdk does not know itself (its own: ~C help~) */
+static void on_cmd(const char *line) {
+#if W2_CDC_XFER
+    if (cdc_xfer_command(line)) return;
+#endif
     if (!strcmp(line, "release")) {
         w2_host_close(), pc_dat_close(), released = true;
         printf("released: the data files are closed and the game stopped; reset when done\n");
@@ -136,7 +140,7 @@ static void console(void) {
         w2b_free(rec_buf);
         rec_buf = w2b_malloc(rec_max * 4);
         if (rec_buf) board_audio_tap = rec_tap, printf("recording\n");
-    } else if (!strcmp(line, "mem")) { /* the largest block the PSRAM heap still gives */
+    } else if (!strcmp(line, "maxblock")) { /* the largest block the PSRAM heap still gives ("mem" is frank-sdk's) */
         size_t lo = 0, hi = 8u << 20;
         while (hi - lo > 4096) {
             size_t mid = (lo + hi) / 2;
@@ -169,17 +173,22 @@ static void console(void) {
     } else {
         printf("unknown command: %s\n", line);
     }
-#endif
+}
+
+/* the console, the watchdog, the stall watcher's count: every pass of every loop */
+static void console(void) {
+    frank_console_poll(NULL, on_cmd);
+    frank_watchdog_feed();
+    frank_crumb_tick();
 }
 
 static bool any_key(void) {
     console();
-    platform_usb_poll();
-    uint8_t code;
-    int down;
+    frank_input_poll();
+    frank_key_t ev;
     bool hit = false;
-    while (usbhid_get_key_action(&code, &down))
-        if (down) hit = true;
+    while (frank_input_key(&ev))
+        if (ev.down) hit = true;
     shell_tick();
     return hit;
 }
@@ -188,7 +197,7 @@ static void __attribute__((noreturn)) fatal(const char *what, const char *detail
     shell_error(what, detail);
     shell_printf("Press a key to restart.\n");
     while (!any_key()) tight_loop_contents();
-    platform_reboot(false);
+    frank_reboot_clean(false);
 }
 
 static bool have_data(void) {
@@ -208,26 +217,24 @@ static void wait_until(bool (*ready)(void), const char *title, const char *hint)
         while ((int32_t)(time_us_32() - until) < 0) any_key();
         /* a card first, by one quick probe: the mount's retries wait seconds, the screen still */
         const bool card = !(disk_initialize(0) & STA_NOINIT); /* 13 ms without a card */
-        if (card && platform_mount_sd() == FR_OK && ready()) break;
+        if (card && frank_sd_mount() == FR_OK && ready()) break;
     }
     shell_welcome();
 }
 
-static bool sd_ok(void) { return !(disk_initialize(0) & STA_NOINIT) && platform_mount_sd() == FR_OK; }
+static bool sd_ok(void) { return !(disk_initialize(0) & STA_NOINIT) && frank_sd_mount() == FR_OK; }
 
 int main(void) {
-    platform_init_clocks();
-    platform_init_psram();
+    frank_init("FRANK War2 PC", W2_VERSION); /* clocks, PSRAM and the heap came up before main */
     psxv_init();
+    psxv_set_mode(640, 480);
     psxv_set_audio_sample_rate(BOARD_AUDIO_RATE); /* 48 kHz: what every HDMI sink takes */
     board_video_init();
-    multicore_reset_core1();
-    static uint32_t core1_stack[2 * 1024 / 4];
-    multicore_launch_core1_with_stack(core1_main, core1_stack, sizeof core1_stack);
+    frank_launch_core1(core1_main);
 
     shell_welcome();
     shell_printf("Warcraft II, the PC edition at 640x480.\n");
-    platform_init_usb();
+    frank_input_init();
     board_audio_init();
     wait_until(sd_ok, "NO SD CARD", "Insert a microSD card with the Warcraft II data in /war2.");
     wait_until(have_data, "NO GAME DATA",
@@ -250,22 +257,23 @@ int main(void) {
     pc_restart = restart;
     setenv("W2_CONFIG", "/war2/frank.cfg", 1);
     pc_settings_load();
-    platform_report_previous_crash();
     if (pc_flow_begin()) fatal("GAME DATA", "The PC CD's art cannot be read.");
     shell_highlight("Starting Warcraft II...\n");
     while (shell_shown_ms() < 3500) any_key(), board_audio_fill(); /* the welcome stays a moment */
     shell_handover();
     Video_HoldBlack(false);
+    frank_boot_ok(); /* the game runs: this boot counts as good */
 
     pc_input in = {0};
     for (;;) {
+        frank_crumb(1, 0); /* the game's frame loop */
         console();
-        platform_usb_poll();
+        frank_input_poll();
         if (released) continue;
         if (rec_done) rec_write();
         board_pc_input(&in);
         uint32_t t0 = time_us_32();
-        if (!pc_flow_frame(&in)) platform_reboot(false); /* Quit */
+        if (!pc_flow_frame(&in)) frank_reboot_clean(false); /* Quit */
         board_cursor(pc_cursor_shape(), in.mx, in.my);
         board_audio_fill();
         frame_us = time_us_32() - t0;

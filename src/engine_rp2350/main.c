@@ -24,12 +24,17 @@
 
 #include "ff.h"
 #include "diskio.h" /* after ff.h: its types */
-#include "pico/multicore.h"
+#include "frank/audio.h"
+#include "frank/input.h"
+#include "frank/platform.h"
+#include "frank/storage.h"
+#include "hardware/sync.h"
 #include "pico/stdlib.h"
-#include "platform.h"
 #include "psx_video.h"
 #include "shell.h"
-#include "usbhid.h"
+#if W2_CDC_XFER
+#include "cdc_xfer.h"
+#endif
 
 #include "board.h"
 #include "flow.h"
@@ -50,14 +55,11 @@ static int frame_us; /* the last frame's time (the "~C perf~" command) */
 static bool released; /* "~C release~": the data files closed so they can be replaced; the game stops */
 
 /* "~C ...~" on the development console: file transfers, scripted input */
-static void console(void) {
-    int ch;
-    while ((ch = getchar_timeout_us(0)) >= 0) platform_uart_cmd(ch);
-#if CASTLE_USB_CONSOLE
-    extern int Platform_DebugCmdLine(char *out, int n);
-    extern int cdc_xfer_command(const char *line);
-    char line[600];
-    if (!Platform_DebugCmdLine(line, sizeof line) || cdc_xfer_command(line)) return;
+/* a "~C ...~" line frank-sdk does not know itself (its own: ~C help~) */
+static void on_cmd(const char *line) {
+#if W2_CDC_XFER
+    if (cdc_xfer_command(line)) return;
+#endif
     if (!strcmp(line, "release")) {
         w2_host_close(), released = true;
         printf("released: the data files are closed and the game stopped; reset when done\n");
@@ -91,17 +93,22 @@ static void console(void) {
     } else {
         printf("unknown command: %s\n", line);
     }
-#endif
+}
+
+/* the console, the watchdog, the stall watcher's count: every pass of every loop */
+static void console(void) {
+    frank_console_poll(NULL, on_cmd);
+    frank_watchdog_feed();
+    frank_crumb_tick();
 }
 
 static bool any_key(void) {
     console();
-    platform_usb_poll();
-    uint8_t code;
-    int down;
+    frank_input_poll();
+    frank_key_t ev;
     bool hit = false;
-    while (usbhid_get_key_action(&code, &down))
-        if (down) hit = true;
+    while (frank_input_key(&ev))
+        if (ev.down) hit = true;
     shell_tick();
     return hit;
 }
@@ -110,7 +117,7 @@ static void __attribute__((noreturn)) fatal(const char *what, const char *detail
     shell_error(what, detail);
     shell_printf("Press a key to restart.\n");
     while (!any_key()) tight_loop_contents();
-    platform_reboot(false);
+    frank_reboot_clean(false);
 }
 
 static bool have_data(void) {
@@ -131,25 +138,24 @@ static void wait_until(bool (*ready)(void), const char *title, const char *hint)
         const uint32_t until = time_us_32() + 1000000;
         while ((int32_t)(time_us_32() - until) < 0) any_key();
         disk_initialize(0);
-        if (platform_mount_sd() == FR_OK && ready()) break;
+        if (frank_sd_mount() == FR_OK && ready()) break;
     }
     shell_welcome();
 }
 
-static bool sd_ok(void) { return platform_mount_sd() == FR_OK; }
+static bool sd_ok(void) { return frank_sd_mount() == FR_OK; }
 
 int main(void) {
-    platform_init_clocks();
-    platform_init_psram();
+    frank_init("FRANK War2", W2_VERSION); /* clocks, PSRAM and the heap came up before main */
     psxv_init();
+    psxv_set_mode(640, 480);
+    psxv_set_audio_sample_rate(44100);
     board_video_init();
-    multicore_reset_core1();
-    static uint32_t core1_stack[2 * 1024 / 4];
-    multicore_launch_core1_with_stack(core1_main, core1_stack, sizeof core1_stack);
+    frank_launch_core1(core1_main);
 
     shell_welcome();
     shell_printf("FRANK War2 %s, the PSX edition.\n", W2_VERSION);
-    platform_init_usb();
+    frank_input_init();
     board_audio_init();
     wait_until(sd_ok, "NO SD CARD", "Insert a microSD card with the Warcraft II data in /war2.");
     wait_until(have_data, "NO GAME DATA", "Copy the PSX disc's MAINDAT.WAR and STRAMER.WAR to /war2/disc.");
@@ -161,18 +167,19 @@ int main(void) {
     w2_ui_send = w2_host_send;
     w2_host_sound = w2_sound_event;
     w2_clock_us = time_us_32;
-    platform_report_previous_crash();
     shell_handover();
     Video_HoldBlack(false);
+    frank_boot_ok(); /* the game runs: this boot counts as good */
 
     w2_ui_input in;
     for (;;) {
         uint32_t t0 = time_us_32();
+        frank_crumb(1, 0); /* the game's frame loop */
         console();
-        platform_usb_poll();
+        frank_input_poll();
         if (released) continue;
         board_input(&in);
-        if (!w2_flow_frame(&in)) platform_reboot(false); /* Quit */
+        if (!w2_flow_frame(&in)) frank_reboot_clean(false); /* Quit */
         board_audio_fill();
         frame_us = (int)(time_us_32() - t0);
         board_present();

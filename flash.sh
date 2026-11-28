@@ -12,22 +12,21 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Warcraft II (PSX) for RP2350
-#
 # Flash a firmware with picotool, with nobody at the board (frank-ecat's
-# flash.sh): a running frank-war2 (USB_HID=OFF build) is sent "~BOOT~" on
-# its USB CDC console and reboots into BOOTSEL; then the image is loaded,
-# verified and started.
+# flash.sh): a running frank-war2 with a USB console (the development build)
+# is sent "~BOOT~" on its USB CDC console and reboots into BOOTSEL; then the
+# image is loaded, verified and started.
 #
-# Usage: ./flash.sh [target] [build dir]   (default frank-war2, build/m2)
+# Usage: ./flash.sh [target] [build dir]   (default frank-war2, build-m2)
+#   target: frank-war2 or frank-war2-pc; the image is <dir>/<board>_<target>.uf2
 # Environment: CONSOLE=/dev/cu.usbmodemXXXX (default: the board's CDC ports)
 
 set -u
 cd "$(dirname "$0")"
 TARGET=${1:-frank-war2}
-DIR=${2:-${BUILD_DIR:-build/m2}}
-UF2="$DIR/${TARGET}.uf2"
-[ -f "$UF2" ] || { echo "no $UF2: run ./build.sh" >&2; exit 1; }
+DIR=${2:-${BUILD_DIR:-build-m2}}
+UF2=$(ls "$DIR"/*_"$TARGET".uf2 2>/dev/null | head -1)
+[ -f "$UF2" ] || { echo "no $DIR/<board>_$TARGET.uf2: run ./build.sh" >&2; exit 1; }
 
 # "info" fails on a half-written image too, so the device answering is what counts
 in_bootsel() { ! timeout 5 picotool info 2>&1 | grep -q "No accessible RP"; }

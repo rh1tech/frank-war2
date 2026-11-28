@@ -1,5 +1,6 @@
 build/
 build-*/
+build-*.log
 release/
 saves/
 .DS_Store

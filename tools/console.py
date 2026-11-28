@@ -29,7 +29,7 @@
 #   tools/console.py shot OUT.png            the screen, exactly (the 8-bit frame)
 #   tools/console.py ports                   list the consoles found
 #
-# Port: $DX_TTY, else the board's USB CDC console (USB_HID=OFF builds; the
+# Port: $DX_TTY, else the board's USB CDC console (development builds; the
 # bench has no UART). The CDC port goes away on every reboot: capture reopens it.
 import os, re, sys, time
 
@@ -59,7 +59,7 @@ def pick_port(wait=0.0):
         if time.time() >= end:
             break
         time.sleep(0.25)
-    sys.exit("no USB CDC console (is a USB_HID=OFF build running?)")
+    sys.exit("no USB CDC console (is a development build running?)")
 
 
 class Port:

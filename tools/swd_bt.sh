@@ -16,7 +16,7 @@
 # print their PCs and core 0's backtrace, then let them run again.
 # Usage: tools/swd_bt.sh [elf]
 cd "$(dirname "$0")/.."
-ELF=${1:-build/m2/frank-war2.elf}
+ELF=${1:-build-m2/m2_frank-war2.elf}
 openocd -f interface/cmsis-dap.cfg -c "adapter speed 1000" -f target/rp2350.cfg >/tmp/w2_openocd.log 2>&1 &
 OCD=$!
 sleep 2

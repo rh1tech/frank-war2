@@ -11,43 +11,52 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# FRANK War2: Warcraft II for RP2350 (the FRANK boards, M2 pinout)
+# FRANK War2: Warcraft II for RP2350, on frank-sdk (its platform and drivers)
 #
 # The game engine (engine/) with two interfaces: the PSX game's (frank-war2,
 # from the user's own PSX disc) and the PC game's at 640x480 (frank-war2-pc,
 # the PSX disc's MAINDAT and the user's own Warcraft II PC CD).
 
-cmake_minimum_required(VERSION 3.13)
+cmake_minimum_required(VERSION 3.19)
 
-set(PICO_BOARD frank_m2_rp2350b CACHE STRING "Pico board type")
-set(PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
-set(BOARD_VARIANT "M2" CACHE STRING "Board variant (only M2)")
-set(CPU_SPEED "504" CACHE STRING "CPU clock in MHz: 252, 378, 504")
-set(PSRAM_SPEED "168" CACHE STRING "PSRAM max frequency in MHz: 84, 100, 133, 168")
-set(PSRAM_RXDELAY "6" CACHE STRING "PSRAM read sampling delay override (empty: derived from the clock)")
-set(FLASH_SPEED "126" CACHE STRING "Flash chip max frequency in MHz")
-set(FLASH_RXDELAY "5" CACHE STRING "Flash read sampling delay override (empty: derived from the clock)")
-# Native USB: the keyboard/mouse host (release), or with -DUSB_HID=OFF the USB
-# CDC console for development ("~BOOT~" reboots into BOOTSEL).
-option(USB_HID "Native USB is the keyboard/mouse host (OFF: USB CDC console)" OFF)
-set(USB_HID_ENABLED ${USB_HID})
-
-if(CPU_SPEED GREATER_EQUAL 504)
-    set(CPU_VOLTAGE "VREG_VOLTAGE_1_65")
-elseif(CPU_SPEED GREATER_EQUAL 378)
-    set(CPU_VOLTAGE "VREG_VOLTAGE_1_60")
-else()
-    set(CPU_VOLTAGE "VREG_VOLTAGE_1_50")
+# The board: every frank-sdk board with HSTX HDMI and 8 MB of PSRAM. Both
+# interfaces scan out 16-bit lines through psx_video (the PSX frame is BGR555,
+# the PC frame's palette is applied per line with the cursor laid over), which
+# PIO HDMI (M1, Z0) does not have.
+set(W2_BOARDS M2 NA NB FZ FN PC TW OL AF)
+set(FRANK_BOARD "M2" CACHE STRING "Board: ${W2_BOARDS}")
+string(TOUPPER "${FRANK_BOARD}" FRANK_BOARD)
+if(NOT FRANK_BOARD IN_LIST W2_BOARDS)
+    message(FATAL_ERROR "frank-war2: FRANK_BOARD must be one of ${W2_BOARDS}")
 endif()
 
-set(SD_PIN_SCK 6)
-set(SD_PIN_MOSI 7)
-set(SD_PIN_MISO 4)
-set(SD_PIN_CS 5)
-set(I2S_DATA_PIN 9)
-set(I2S_CLK_PIN 10)
+# frank-sdk: the submodule, or a checkout next to it while both change
+set(FRANK_SDK_PATH "${CMAKE_CURRENT_LIST_DIR}/frank-sdk" CACHE PATH "frank-sdk checkout")
 
-include(pico_sdk_import.cmake)
+# The USB ports. Development (the default): the board's console, the USB CDC
+# console on the native port where it has one ("~BOOT~" reboots into BOOTSEL,
+# tools/console.py get / put moves files), the keyboard and mouse on PS/2 or
+# PIO-USB. Release (W2_RELEASE): where the native port is the only USB host
+# (M2, PC, NA, NB, TW, OL) it is the keyboard/mouse host, with no console on
+# M2/PC (their UART0 pins are the PS/2 mouse) and the UART on NA, NB, TW, OL.
+# FZ, FN, AF keep the SDK's choice: the console on the native port, the host
+# on PIO-USB.
+option(W2_RELEASE "Native USB is the keyboard/mouse host (release)" OFF)
+if(W2_RELEASE AND FRANK_BOARD MATCHES "^(M2|PC|NA|NB|TW|OL)$")
+    if(NOT DEFINED FRANK_CONSOLE)
+        if(FRANK_BOARD MATCHES "^(M2|PC)$")
+            set(FRANK_CONSOLE none CACHE STRING "Console: usb, uart or none")
+        else()
+            set(FRANK_CONSOLE uart CACHE STRING "Console: usb, uart or none")
+        endif()
+    endif()
+    if(NOT DEFINED FRANK_USB_HOST)
+        set(FRANK_USB_HOST native CACHE STRING "USB host: native, pio or none")
+    endif()
+endif()
+
+include(${FRANK_SDK_PATH}/cmake/board.cmake)
+include(${FRANK_SDK_DIR}/pico_sdk_import.cmake)
 
 project(frank-war2 C CXX ASM)
 set(CMAKE_C_STANDARD 11)
@@ -66,82 +75,74 @@ endif()
 
 pico_sdk_init()
 
+add_subdirectory(${FRANK_SDK_PATH} frank-sdk)
+if(NOT FRANK_VIDEO_OUT STREQUAL "hdmi" OR NOT FRANK_HDMI_BACKEND STREQUAL "hstx")
+    message(FATAL_ERROR "frank-war2: HDMI over HSTX only (FRANK_VIDEO_OUT=hdmi, FRANK_HDMI_BACKEND=hstx)")
+endif()
 
-# ---------------------------------------------------------------------
-# Drivers (shared with the other FRANK ports)
-# ---------------------------------------------------------------------
-add_subdirectory(drivers/fatfs)
-add_subdirectory(drivers/sdcard)
-add_subdirectory(drivers/usbhid)
-add_subdirectory(drivers/audio)
+# files over the USB CDC console (tools/console.py get / put): the SDK's own
+# stdio_usb, i.e. the USB console with no USB host beside it
+set(W2_CDC_XFER OFF)
+if(FRANK_CONSOLE STREQUAL "usb" AND FRANK_USB_HOST STREQUAL "none")
+    set(W2_CDC_XFER ON)
+endif()
 
-add_library(drivers STATIC
-    drivers/psram_init.c
-    drivers/psram_allocator.c
-    drivers/psram_heap.c
-    drivers/dlmalloc.c
-    drivers/hdmi/psx_video.c
-    drivers/hdmi/hstx_packet.c
-    drivers/hdmi/hstx_data_island_queue.c
-)
-target_include_directories(drivers PUBLIC drivers drivers/hdmi)
-target_link_libraries(drivers PUBLIC pico_stdlib hardware_dma hardware_irq hardware_clocks hardware_gpio)
-set_source_files_properties(drivers/dlmalloc.c PROPERTIES COMPILE_DEFINITIONS
-    "ONLY_MSPACES=1;HAVE_MMAP=0;HAVE_MORECORE=0;NO_MALLOC_STATS=1;USE_LOCKS=0;ABORT_ON_ASSERT_FAILURE=0;MALLOC_FAILURE_ACTION=;LACKS_SYS_MMAN_H=1;LACKS_UNISTD_H=1;LACKS_SYS_PARAM_H=1"
-)
-target_compile_definitions(drivers PUBLIC
-    PSRAM_MAX_FREQ_MHZ=${PSRAM_SPEED}
-    $<$<BOOL:${PSRAM_RXDELAY}>:PSRAM_RXDELAY=${PSRAM_RXDELAY}>
-    PSXV_PIN_BASE=12
-)
+# the engine's .data/.bss in PSRAM (but the archive reader's), and the bounds
+# of the simulation's state that a saved game is (__w2sim_*), in frank-sdk's
+# linker script: written per object library (w2_engine_core, w2_pc_core)
+function(w2_linker_script target objlib)
+    file(READ ${FRANK_SDK_DIR}/ld/memmap_frank.ld _ld)
+    set(_data_in "        __psram_data_start__ = .;
+        *(.psram_data*)")
+    set(_bss_in "        __psram_bss_start__ = .;
+        *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.psram_bss*)))")
+    string(FIND "${_ld}" "${_data_in}" _a)
+    string(FIND "${_ld}" "${_bss_in}" _b)
+    if(_a LESS 0 OR _b LESS 0)
+        message(FATAL_ERROR "frank-war2: frank-sdk's ld/memmap_frank.ld no longer has the PSRAM sections this patches")
+    endif()
+    set(_d "*${objlib}.dir")
+    string(REPLACE "${_data_in}" "        __psram_data_start__ = .;
+        /* frank-war2: the engine's state (saved games), the simulation and the
+         * data but the archive reader; then the rest of the engine */
+        __w2sim_data_start__ = .;
+        ${_d}/engine/sim/*(.data .data.*)
+        EXCLUDE_FILE(*archive.c.o) ${_d}/engine/data/*(.data .data.*)
+        . = ALIGN(4);
+        __w2sim_data_end__ = .;
+        ${_d}*(.data .data.*)
+        *(.psram_data*)" _ld "${_ld}")
+    string(REPLACE "${_bss_in}" "        __psram_bss_start__ = .;
+        __w2sim_bss_start__ = .;
+        ${_d}/engine/sim/*(.bss .bss.* COMMON)
+        EXCLUDE_FILE(*archive.c.o) ${_d}/engine/data/*(.bss .bss.* COMMON)
+        . = ALIGN(4);
+        __w2sim_bss_end__ = .;
+        ${_d}*(.bss .bss.* COMMON)
+        *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.psram_bss*)))" _ld "${_ld}")
+    set(_out ${CMAKE_CURRENT_BINARY_DIR}/${target}_memmap.ld)
+    file(WRITE ${_out} "${_ld}")
+    pico_set_linker_script(${target} ${_out})
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS ${FRANK_SDK_DIR}/ld/memmap_frank.ld)
+endfunction()
 
-set(W2_DEFINES
-    BOARD_${BOARD_VARIANT}
-    CPU_CLOCK_MHZ=${CPU_SPEED}
-    CPU_VOLTAGE=${CPU_VOLTAGE}
-    PSRAM_MAX_FREQ_MHZ=${PSRAM_SPEED}
-    $<$<BOOL:${PSRAM_RXDELAY}>:PSRAM_RXDELAY=${PSRAM_RXDELAY}>
-    FLASH_MAX_FREQ_MHZ=${FLASH_SPEED}
-    $<$<BOOL:${FLASH_RXDELAY}>:FLASH_RXDELAY=${FLASH_RXDELAY}>
-    PICO_AUDIO_I2S_DATA_PIN=${I2S_DATA_PIN}
-    PICO_AUDIO_I2S_CLOCK_PIN_BASE=${I2S_CLK_PIN}
-    CASTLE_VERSION="${W2_VERSION}"
+# the board's side, shared by both firmwares
+set(W2_BOARD_DEFS
     W2_VERSION="${W2_VERSION}"
-    $<$<NOT:$<BOOL:${USB_HID_ENABLED}>>:CASTLE_USB_CONSOLE=1>
+    CASTLE_VERSION="${W2_VERSION}"
+    $<$<BOOL:${W2_CDC_XFER}>:W2_CDC_XFER=1>
+    # core 1 runs the scan-out's interrupts only: 2 KB was enough before
+    FRANK_CORE1_STACK=4096
 )
-
-# Platform code shared by the diag and game firmware
-add_library(w2_platform STATIC
-    src/common/font6x8.c
-    src/common/fbcon.c
-    src/rp2350/platform.c
-    src/rp2350/uart_buffered.c
-)
-target_include_directories(w2_platform PUBLIC src/common src/rp2350)
-target_compile_definitions(w2_platform PUBLIC ${W2_DEFINES})
-target_link_libraries(w2_platform PUBLIC
-    pico_stdlib pico_multicore hardware_clocks hardware_vreg hardware_watchdog
-    drivers fatfs sdcard usbhid audio_driver)
-if(NOT USB_HID_ENABLED)
-    # files over the USB CDC console (tools/console.py get / put)
-    target_sources(w2_platform PRIVATE src/rp2350/cdc_xfer.c)
-    target_link_libraries(w2_platform PUBLIC pico_stdio_usb)
-endif()
-
-# ---------------------------------------------------------------------
-# Hardware bring-up firmware
-# ---------------------------------------------------------------------
-add_executable(frank-war2-diag src/diag/diag_main.c)
-target_link_libraries(frank-war2-diag w2_platform)
-target_link_options(frank-war2-diag PRIVATE -Wl,--wrap=panic)
-pico_set_linker_script(frank-war2-diag ${CMAKE_CURRENT_SOURCE_DIR}/memmap_psram.ld)
-if(USB_HID_ENABLED)
-    pico_enable_stdio_usb(frank-war2-diag 0)
-else()
-    pico_enable_stdio_usb(frank-war2-diag 1)
-endif()
-pico_enable_stdio_uart(frank-war2-diag 1)
-pico_add_extra_outputs(frank-war2-diag)
+function(w2_firmware target name)
+    target_compile_definitions(${target} PRIVATE ${W2_BOARD_DEFS})
+    target_link_libraries(${target} frank_video frank_audio frank_storage frank_input
+        hardware_dma pico_multicore pico_sync)
+    if(W2_CDC_XFER)
+        target_sources(${target} PRIVATE src/rp2350/cdc_xfer.c)
+    endif()
+    frank_firmware(${target} NAME ${name})
+endfunction()
 
 
 # ---------------------------------------------------------------------
@@ -172,22 +173,14 @@ add_executable(frank-war2
     src/engine_rp2350/files.c
     src/engine_rp2350/heap.c
     src/rp2350/shell.c
+    src/common/fbcon.c
+    src/common/font6x8.c
     src/common/ui_font.c
     $<TARGET_OBJECTS:w2_engine_core>
 )
-target_include_directories(frank-war2 PRIVATE src/engine_rp2350 engine/include engine/host)
-target_link_libraries(frank-war2 w2_platform hardware_dma pico_multicore pico_sync)
-pico_set_linker_script(frank-war2 ${CMAKE_CURRENT_SOURCE_DIR}/memmap_engine.ld)
-target_link_options(frank-war2 PRIVATE -Wl,--wrap=panic -Wl,--print-memory-usage)
-set_property(TARGET frank-war2 APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/memmap_engine.ld)
-if(USB_HID_ENABLED)
-    pico_enable_stdio_usb(frank-war2 0)
-else()
-    pico_enable_stdio_usb(frank-war2 1)
-    target_compile_definitions(frank-war2 PRIVATE PICO_STDIO_USB_STDOUT_TIMEOUT_US=0)
-endif()
-pico_enable_stdio_uart(frank-war2 1)
-pico_add_extra_outputs(frank-war2)
+target_include_directories(frank-war2 PRIVATE src/engine_rp2350 src/rp2350 src/common engine/include engine/host)
+w2_firmware(frank-war2 frank-war2)
+w2_linker_script(frank-war2 w2_engine_core)
 
 
 # ---------------------------------------------------------------------
@@ -211,11 +204,6 @@ target_compile_options(w2_pc_core PRIVATE -O2 -fdata-sections -ffunction-section
     -include ${CMAKE_CURRENT_LIST_DIR}/src/engine_rp2350/board_heap.h)
 target_link_libraries(w2_pc_core PRIVATE pico_base_headers)
 
-# the engine's linker script, its sections by this object library's name
-file(READ ${CMAKE_CURRENT_SOURCE_DIR}/memmap_engine.ld W2_PC_LD)
-string(REPLACE "w2_engine_core.dir" "w2_pc_core.dir" W2_PC_LD "${W2_PC_LD}")
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/memmap_pc.ld "${W2_PC_LD}")
-
 add_executable(frank-war2-pc
     src/engine_rp2350/pc_main.c
     src/engine_rp2350/pc_video.c
@@ -225,20 +213,14 @@ add_executable(frank-war2-pc
     src/engine_rp2350/files.c
     src/engine_rp2350/heap.c
     src/engine_rp2350/pc_shell.c
+    src/common/fbcon.c
+    src/common/font6x8.c
     src/common/ui_font.c
     $<TARGET_OBJECTS:w2_pc_core>
 )
-target_include_directories(frank-war2-pc PRIVATE src/engine_rp2350 engine/include engine/host engine/pc)
+target_include_directories(frank-war2-pc PRIVATE src/engine_rp2350 src/rp2350 src/common engine/include engine/host engine/pc)
 target_compile_definitions(frank-war2-pc PRIVATE BOARD_AUDIO_RATE=48000)
-target_link_libraries(frank-war2-pc w2_platform hardware_dma pico_multicore pico_sync)
-pico_set_linker_script(frank-war2-pc ${CMAKE_CURRENT_BINARY_DIR}/memmap_pc.ld)
-target_link_options(frank-war2-pc PRIVATE -Wl,--wrap=panic -Wl,--print-memory-usage)
-set_property(TARGET frank-war2-pc APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/memmap_engine.ld)
-if(USB_HID_ENABLED)
-    pico_enable_stdio_usb(frank-war2-pc 0)
-else()
-    pico_enable_stdio_usb(frank-war2-pc 1)
-    target_compile_definitions(frank-war2-pc PRIVATE PICO_STDIO_USB_STDOUT_TIMEOUT_US=0)
-endif()
-pico_enable_stdio_uart(frank-war2-pc 1)
-pico_add_extra_outputs(frank-war2-pc)
+w2_firmware(frank-war2-pc frank-war2-pc)
+w2_linker_script(frank-war2-pc w2_pc_core)
+
+message(STATUS "frank-war2 ${W2_VERSION} for ${FRANK_BOARD}: console ${FRANK_CONSOLE}, USB host ${FRANK_USB_HOST}, files over the console ${W2_CDC_XFER}")

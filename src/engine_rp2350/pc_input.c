@@ -22,7 +22,7 @@
 #include <string.h>
 
 #include "pc_board.h"
-#include "usbhid.h"
+#include "frank/input.h"
 
 /* HID usage ids (keyboard page) */
 enum { K_A = 0x04, K_Z = 0x1D, K_1 = 0x1E, K_0 = 0x27, K_ENTER = 0x28, K_ESC = 0x29, K_BACKSPACE = 0x2A, K_TAB = 0x2B,
@@ -73,10 +73,10 @@ static void scripted(pc_input *in) {
     if (now > last + 1) script_base = -1;
 }
 
-static int pressed(const usbhid_keyboard_state_t *ks, uint8_t code) {
-    for (int i = 0; i < 6; i++)
-        if (ks->keycode[i] == code) return 1;
-    return 0;
+/* the arrows held (bits: right, left, down, up), from the key events */
+static int arrows;
+static int arrow_bit(uint8_t code) {
+    return code == K_RIGHT ? 1 : code == K_LEFT ? 2 : code == K_DOWN ? 4 : code == K_UP ? 8 : 0;
 }
 
 void board_pc_input(pc_input *in) {
@@ -84,17 +84,13 @@ void board_pc_input(pc_input *in) {
     memset(in, 0, sizeof *in);
     in->left_held = held;
     frame++;
-    uint8_t code;
-    int down;
-    usbhid_keyboard_state_t ks;
-    usbhid_get_keyboard_state(&ks);
-    in->shift = (ks.modifier & SHIFT_BITS) != 0;
-    in->ctrl = (ks.modifier & CTRL_BITS) != 0;
-    in->alt = (ks.modifier & ALT_BITS) != 0;
-    in->arrow_x = pressed(&ks, K_RIGHT) - pressed(&ks, K_LEFT);
-    in->arrow_y = pressed(&ks, K_DOWN) - pressed(&ks, K_UP);
-    while (usbhid_get_key_action(&code, &down)) {
-        if (!down || in->key) continue;
+    static uint8_t mods;
+    frank_key_t ev;
+    while (frank_input_key(&ev)) {
+        mods = ev.modifiers;
+        const uint8_t code = ev.key;
+        arrows = ev.down ? arrows | arrow_bit(code) : arrows & ~arrow_bit(code);
+        if (!ev.down || in->key) continue;
         if (code >= K_A && code <= K_Z) in->key = 'a' + (code - K_A);
         else if (code >= K_1 && code < K_0) in->key = '1' + (code - K_1);
         else if (code == K_0) in->key = '0';
@@ -108,14 +104,20 @@ void board_pc_input(pc_input *in) {
         else if (code == K_PAUSE) in->key = PC_KEY_PAUSE;
         else if (code >= K_F1 && code <= K_F12) in->key = PC_KEY_F1 + (code - K_F1);
     }
-    usbhid_mouse_state_t ms;
-    usbhid_get_mouse_state(&ms);
-    acc_x += ms.dx * 16, acc_y -= ms.dy * 16; /* the driver's y points up */
+    in->shift = (mods & SHIFT_BITS) != 0;
+    in->ctrl = (mods & CTRL_BITS) != 0;
+    in->alt = (mods & ALT_BITS) != 0;
+    in->arrow_x = (arrows & 1) - ((arrows >> 1) & 1);
+    in->arrow_y = ((arrows >> 2) & 1) - ((arrows >> 3) & 1);
+    int dx, dy, wheel;
+    uint8_t mb;
+    frank_input_mouse(&dx, &dy, &wheel, &mb);
+    acc_x += dx * 16, acc_y -= dy * 16; /* the driver's y points up */
     mx += acc_x / div16, my += acc_y / div16;
     acc_x %= div16, acc_y %= div16;
     mx = mx < 0 ? 0 : mx >= PC_W ? PC_W - 1 : mx;
     my = my < 0 ? 0 : my >= PC_H ? PC_H - 1 : my;
-    int now = ms.buttons & 7;
+    int now = mb & 7;
     in->left_down = (now & 1) && !(buttons & 1);
     in->left_up = !(now & 1) && (buttons & 1);
     in->left_held = (now & 1) != 0;

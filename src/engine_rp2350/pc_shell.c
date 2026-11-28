@@ -36,7 +36,7 @@
 #include "font6x8.h"
 #include "pc.h"
 #include "pc_board.h"
-#include "psram_allocator.h"
+#include "frank/platform.h"
 #include "shell.h"
 #include "pc_title.h"
 
@@ -544,8 +544,8 @@ static void footer(void) {
 }
 
 static void screen(const char *bar) {
-    if (!bg) bg = psram_malloc((size_t)W * H);
-    if (!panel_bg) panel_bg = psram_malloc((size_t)(PX1 - PX0) * (PY1 - PY0));
+    if (!bg) bg = frank_psram_malloc((size_t)W * H);
+    if (!panel_bg) panel_bg = frank_psram_malloc((size_t)(PX1 - PX0) * (PY1 - PY0));
     /* without the copy (memory short, late in a game) it is drawn still */
     Video_SetOverlay(NULL, 0);
     Video_HoldBlack(true); /* not seen while it is drawn */
@@ -580,7 +580,7 @@ void shell_release(void) {
     if (!shell_active) return;
     shell_active = false;
     memset(pc_frame, 0, sizeof pc_frame);
-    psram_free(bg), psram_free(panel_bg); /* the game's memory now */
+    free(bg), free(panel_bg); /* the game's memory now */
     bg = panel_bg = NULL;
 }
 

@@ -16,14 +16,16 @@
 /*
  * the engine on the board: audio. A ring of 44.1 kHz stereo
  * frames, topped up on the game thread from the engine's mixer
- * (w2_sound_mix) and drained by the HDMI audio packets (the HSTX IRQ) or
- * the I2S DAC (its DMA IRQ).
+ * (w2_sound_mix) and drained by the HDMI audio packets (the HSTX IRQ); or
+ * the frames go to frank-sdk's analog output instead (the board's I2S DAC or
+ * codec, or PWM: frank_audio, its own ring).
  */
+#include <stdio.h>
 #include <string.h>
 
 #include "hardware/sync.h"
 #include "pico/stdlib.h"
-#include "audio.h"
+#include "frank/audio.h"
 #include "hstx_data_island_queue.h"
 
 #include "board.h"
@@ -35,11 +37,11 @@
 #define RATE BOARD_AUDIO_RATE
 #define RING 4096    /* frames, a power of two (~93 ms) */
 #define TARGET 2048  /* the level a top-up fills to (~46 ms) */
-#define DMA_FRAMES 441
 
 static uint32_t ring[RING]; /* L | R << 16 */
 static volatile uint32_t wr, rd;
-static volatile bool use_i2s;
+static volatile bool use_i2s; /* the analog output (frank_audio), not HDMI */
+static bool analog_ok;        /* the board has one */
 static int volume_10 = 10, effects_on = 1, music_on = 1;
 
 /* the output (HDMI or the I2S DAC), the volume 0..10 and what is heard (the settings window) */
@@ -68,32 +70,21 @@ static void __not_in_flash_func(hdmi_source)(uint32_t frames[4]) {
     for (int i = 0; i < 4; i++) frames[i] = use_i2s ? 0 : take();
 }
 
-static void __not_in_flash_func(i2s_fill)(int idx, uint32_t *buf, uint32_t frames) {
-    (void)idx;
-    for (uint32_t i = 0; i < frames; i++) buf[i] = use_i2s ? take() : 0;
-}
-
 void board_audio_init(void) {
-    static i2s_config_t cfg;
-    cfg.sample_freq = RATE;
-    cfg.channel_count = 2;
-    cfg.data_pin = PICO_AUDIO_I2S_DATA_PIN;
-    cfg.clock_pin_base = PICO_AUDIO_I2S_CLOCK_PIN_BASE;
-    cfg.pio = pio0;
-    cfg.dma_trans_count = DMA_FRAMES;
-    cfg.volume = 0;
-    i2s_init(&cfg);
-    i2s_set_fill_callback(i2s_fill);
-    i2s_start();
+    int out = frank_audio_init(FRANK_AUDIO_AUTO, RATE);
+    analog_ok = out >= 0;
+    printf("audio: HDMI%s%s at %d Hz\n", analog_ok ? ", " : "", analog_ok ? frank_audio_name() : "", RATE);
     hstx_di_queue_set_audio_source(hdmi_source);
 }
 
 void board_audio_fill(void) {
     static int16_t mono[256];
     for (;;) {
+        const bool analog = use_i2s && analog_ok;
         uint32_t level = wr - rd;
-        if (level >= TARGET) return;
-        uint32_t n = TARGET - level;
+        if (!analog && level >= TARGET) return;
+        uint32_t n = analog ? frank_audio_free() : TARGET - level;
+        if (!n) return;
         if (n > 256) n = 256;
         w2_sound_mix(mono, (int)n, RATE);
         if (!effects_on) memset(mono, 0, n * sizeof *mono);
@@ -105,6 +96,12 @@ void board_audio_fill(void) {
         if (volume_10 < 10)
             for (uint32_t i = 0; i < n; i++) mono[i] = (int16_t)(mono[i] * volume_10 / 10), right[i] = (int16_t)(right[i] * volume_10 / 10);
         if (board_audio_tap) board_audio_tap(mono, right, (int)n);
+        if (analog) {
+            static uint32_t frames[256];
+            for (uint32_t i = 0; i < n; i++) frames[i] = (uint16_t)mono[i] | (uint32_t)(uint16_t)right[i] << 16;
+            frank_audio_write(frames, n);
+            continue;
+        }
         uint32_t w = wr;
         for (uint32_t i = 0; i < n; i++) ring[(w + i) & (RING - 1)] = (uint16_t)mono[i] | (uint32_t)(uint16_t)right[i] << 16;
         __dmb();

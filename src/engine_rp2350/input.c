@@ -23,7 +23,7 @@
 
 #include "board.h"
 #include "render.h"
-#include "usbhid.h"
+#include "frank/input.h"
 
 /* HID usage ids (keyboard page) */
 enum { K_A = 0x04, K_Z = 0x1D, K_ENTER = 0x28, K_ESC = 0x29, K_TAB = 0x2B, K_SPACE = 0x2C, K_F1 = 0x3A, K_F2 = 0x3B,
@@ -72,14 +72,12 @@ static void scripted(w2_ui_input *in) {
 void board_input(w2_ui_input *in) {
     memset(in, 0, sizeof *in);
     frame++;
-    uint8_t code;
-    int down;
-    usbhid_keyboard_state_t ks;
-    usbhid_get_keyboard_state(&ks);
-    in->shift = (ks.modifier & SHIFT_BITS) != 0;
-    in->ctrl = (ks.modifier & CTRL_BITS) != 0;
-    while (usbhid_get_key_action(&code, &down)) {
-        if (!down) continue;
+    static uint8_t mods;
+    frank_key_t ev;
+    while (frank_input_key(&ev)) {
+        mods = ev.modifiers;
+        if (!ev.down) continue;
+        const uint8_t code = ev.key;
         if (code >= K_A && code <= K_Z) in->key = 'a' + (code - K_A);
         else if (code == K_ENTER || code == K_KP_ENTER) in->key = W2_KEY_ENTER;
         else if (code == K_ESC) in->key = W2_KEY_ESC;
@@ -95,12 +93,15 @@ void board_input(w2_ui_input *in) {
         else if (code == K_UP) in->scroll_y = -1;
         else if (code == K_DOWN) in->scroll_y = 1;
     }
-    usbhid_mouse_state_t ms;
-    usbhid_get_mouse_state(&ms);
-    mx += ms.dx, my += ms.dy;
+    in->shift = (mods & SHIFT_BITS) != 0;
+    in->ctrl = (mods & CTRL_BITS) != 0;
+    int dx, dy, wheel;
+    uint8_t mb;
+    frank_input_mouse(&dx, &dy, &wheel, &mb);
+    mx += dx, my += dy;
     mx = mx < 0 ? 0 : mx >= W2_SCREEN_W ? W2_SCREEN_W - 1 : mx;
     my = my < 0 ? 0 : my >= W2_SCREEN_H ? W2_SCREEN_H - 1 : my;
-    int now = ms.buttons & 7;
+    int now = mb & 7;
     if ((now & 4) && !(buttons & 4)) in->key = ' '; /* middle: Square */
     in->left_down = (now & 1) && !(buttons & 1);
     in->left_up = !(now & 1) && (buttons & 1);
