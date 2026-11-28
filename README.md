@@ -1,9 +1,19 @@
-# frank-war2
+# FRANK War2
 
-**Warcraft II: The Dark Saga on the RP2350**, as the 1997 PlayStation version
-plays, on the FRANK M2 board (RP2350B, 8 MB PSRAM). It has HDMI picture and
-sound (or the I2S DAC), USB keyboard and mouse, and reads the PSX disc's own
-files from the microSD card.
+**Warcraft II on the RP2350**, for the FRANK boards (RP2350B, 8 MB PSRAM).
+It has HDMI picture and sound (or the I2S DAC), USB keyboard and mouse, and
+reads the game's own files from the microSD card. The project ID is
+`frank-war2`.
+
+One engine, two editions:
+
+- **PSX edition** (`frank-war2`): *Warcraft II: The Dark Saga* as the 1997
+  PlayStation game plays and looks, from your PSX disc's files.
+- **PC edition** (`frank-war2-pc`): the same simulation and AI with the DOS
+  game's look at 640x480: its art, fonts, sounds, briefings with speech,
+  menus and mouse interface, from your Warcraft II PC CD (Tides of Darkness
+  and Beyond the Dark Portal). The unit and map data still come from the PSX
+  disc's MAINDAT.WAR.
 
 > **Disclaimer.** This is an unofficial fan project. It is not affiliated
 > with, endorsed by or connected to Blizzard Entertainment or Activision
@@ -12,7 +22,7 @@ files from the microSD card.
 > copy of the game.
 
 The code is written from scratch: it contains no code of the original game,
-and it uses only the data files from your own disc. The game engine
+and it uses only the data files from your own discs. The game engine
 (`engine/`) has the simulation and the PSX interface (status bar, command
 pop-up, dialogs, front end, briefings, statistics, finales, credits, saved
 games, films and the attract demo), all drawn from the disc's art at the
@@ -24,6 +34,7 @@ PSX's 320x240, shown line-doubled at 640x480@60.
 |---|---|
 | `engine/sim`, `engine/data` | The simulation and its data tables, and the reader for the disc's archives. |
 | `engine/ui` | The PSX interface and the game flow; `engine/host` reads the disc's archives; `engine/front` is the Mac/PC front end (SDL2). |
+| `engine/pc`, `engine/common` | The PC edition's interface (the DOS CD's archives, 640x480 8-bit drawing, map view, panels, menus, briefings), and the logic both interfaces share (command cards, sounds, music, saves). |
 | `src/engine_rp2350/` | The board: HDMI scan-out of the 320x240 frame, the audio mix (HDMI or I2S), music streamed from the card, USB keyboard and mouse, files on FatFs, the heap in PSRAM (`memmap_engine.ld`). |
 | `src/rp2350/`, `drivers/` | Board bring-up, the USB CDC console and file transfer, and the drivers shared with the other FRANK ports. |
 | `tools/` | Disc extraction, music ripping, the bench scripts (flashing, console, HDMI capture). |
@@ -48,6 +59,17 @@ them unchanged:
 /war2/save/                memory card saves (made by the game)
 ```
 
+For the PC edition, also copy the PC CD's files (`tools/dos_extract.py`
+takes the CD image and writes `build/dos`):
+
+```
+/war2/disc/MAINDAT.WAR                                   from the PSX disc
+/war2/dos/MAINDAT.WAR REZDAT.WAR STRDAT.WAR SFXDAT.SUD SNDDAT.WAR
+/war2/music/ast1.wav ... ast16.wav                       the CD's music tracks
+/war2/save/pc/             saved games (made by the game)
+/war2/frank.cfg            the F12 settings (made by the game)
+```
+
 Copy the files with a card reader, or over USB to a board running the
 development build (`tools/console.py put`).
 
@@ -58,6 +80,7 @@ You need the Pico SDK 2.2, the Arm GNU toolchain 14, CMake, Ninja, Python 3
 
     ./build.sh          # development: USB CDC console -> build/m2/frank-war2.uf2
     ./build.sh hid      # release: USB keyboard/mouse host -> build/m2-hid/
+                        # (each build dir has both editions: frank-war2.uf2, frank-war2-pc.uf2)
     ./release.sh 1.00   # -> release/m2_frank-war2_1_00.uf2
     ./flash.sh          # "~BOOT~" over the board's USB CDC console, then picotool load -v -x
     tools/reflash.sh    # the same, and over SWD into BOOTSEL if the firmware does not answer
@@ -111,4 +134,6 @@ licenses, given in their files.
   included: bring your own.
 - The HDMI layer from **frank-castle**; drivers and tools from the other
   FRANK ports (frank-diablo, frank-war1).
+- The PC edition's welcome-screen title is drawn from the **Cinzel** font by
+  Natanael Gama (SIL Open Font License 1.1), by `tools/mktitle.py`.
 - **FatFs** by ChaN, **TinyUSB**, and the **Raspberry Pi Pico SDK**.

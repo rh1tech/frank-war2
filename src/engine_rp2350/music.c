@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -33,7 +33,10 @@
 #include "voices.h"
 
 #define MAX_BLOCK 4096
-#define OUT_RATE 44100
+#ifndef BOARD_AUDIO_RATE
+#define BOARD_AUDIO_RATE 44100
+#endif
+#define OUT_RATE BOARD_AUDIO_RATE
 
 static FIL file __attribute__((section(".psram_bss.w2music")));
 static bool open_now;

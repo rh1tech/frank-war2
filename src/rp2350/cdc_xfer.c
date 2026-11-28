@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -35,6 +35,7 @@
 #include "pico/stdio_usb.h"
 #include "pico/stdlib.h"
 #include "hardware/watchdog.h"
+#include "tusb.h"
 
 static uint32_t crc_table[256] __attribute__((section(".psram_bss.xfer")));
 
@@ -50,7 +51,23 @@ static uint32_t crc32_update(uint32_t crc, const uint8_t *p, size_t n) {
     return ~crc;
 }
 
-static void raw_out(const void *buf, int len) { stdio_usb.out_chars((const char *)buf, len); }
+/* every byte out, waiting for room (stdio drops what does not fit when its timeout is 0) */
+static void raw_out(const void *buf, int len) {
+    const uint8_t *p = buf;
+    uint32_t t0 = time_us_32();
+    while (len > 0 && tud_cdc_connected()) {
+        uint32_t room = tud_cdc_write_available();
+        if (!room) {
+            tud_cdc_write_flush();
+            if (time_us_32() - t0 > 2000000) return; /* the host went away */
+            sleep_us(50);
+            continue;
+        }
+        uint32_t n = tud_cdc_write(p, (uint32_t)len < room ? (uint32_t)len : room);
+        p += n, len -= (int)n, t0 = time_us_32();
+    }
+    tud_cdc_write_flush();
+}
 
 static void say(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 static void say(const char *fmt, ...) {

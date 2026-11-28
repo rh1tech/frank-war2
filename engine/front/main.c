@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -273,7 +273,7 @@ int main(int argc, char **argv) {
     want.freq = 44100, want.format = AUDIO_S16SYS, want.channels = 1, want.samples = 1024, want.callback = mix;
     SDL_AudioDeviceID audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);
     if (audio) audio_rate = have.freq, SDL_PauseAudioDevice(audio, 0);
-    SDL_Window *win = SDL_CreateWindow("frank-war2", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+    SDL_Window *win = SDL_CreateWindow("FRANK War2", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                        W2_SCREEN_W * SCALE, W2_SCREEN_H * SCALE, 0);
     SDL_Renderer *ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_PRESENTVSYNC);
     SDL_Texture *tex = SDL_CreateTexture(ren, SDL_PIXELFORMAT_ABGR1555, SDL_TEXTUREACCESS_STREAMING, W2_SCREEN_W,

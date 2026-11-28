@@ -1,5 +1,5 @@
 #!/bin/bash
-# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# FRANK War2 — Warcraft II for the FRANK boards (RP2350)
 # https://github.com/rh1tech/frank-war2
 #
 # Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -25,7 +25,7 @@ FLAGS="-std=c11 -O2 -Wall -Wextra -Werror -DW2_HOST_NO_MAIN -DW2_SAVE_SECTIONS -
 # the engine's state (the simulation and the data but the archive reader) in its own sections, for
 # saved games
 STATE=$(ls engine/sim/*.c engine/data/*.c | grep -v /archive.c)
-OTHER="$(ls engine/data/archive.c engine/ui/*.c) engine/host/host.c engine/front/main.c"
+OTHER="$(ls engine/data/archive.c engine/common/*.c engine/ui/*.c) engine/host/host.c engine/front/main.c"
 for f in $STATE; do echo "$f -include engine/include/simsection.h"; done > build/engine/obj/list
 for f in $OTHER; do echo "$f $(sdl2-config --cflags)"; done >> build/engine/obj/list
 while read -r f extra; do

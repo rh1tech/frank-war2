@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -46,9 +46,14 @@ struct w2_missile;
 /* the bank for the local race; 0 or -1 */
 int w2_sound_load(int race);
 int w2_sound_load_front(void);                      /* bank 1554 */
+/* the bank for the local race, its samples from `load` by name (8-bit unsigned PCM inside `own`, a
+ * malloc'd buffer freed with the bank, and its pitch, 4096 = 44100 Hz); 0 or -1 */
+int w2_sound_load_named(int race, int (*load)(const char *name, const uint8_t **u8, void **own, int *len, unsigned *pitch));
 void w2_sound_play_entry(int k, unsigned pitch);    /* entry k of the loaded bank */
 void w2_sound_play_pcm(int16_t *pcm, int n, unsigned pitch); /* a stream's samples (kept by the caller), or NULL */
+void w2_sound_play_pcm8(const uint8_t *u8, int n, unsigned pitch); /* the same, 8-bit unsigned samples */
 void w2_sound_stop_all(void);
+int w2_sound_busy_pcm(void); /* the stream still sounds */
 /* one event: u (or the missile for W2_SND_MISSILE), a, b and c as the hook gives them */
 void w2_sound_event(int event, void *u, int a, int b, int c);
 /* the interface's own sounds */

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# FRANK War2 — Warcraft II for the FRANK boards (RP2350)
 # https://github.com/rh1tech/frank-war2
 #
 # Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech

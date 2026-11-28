@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -463,7 +463,7 @@ static void footer(const char *hint) {
             sys / ((qmi_hw->m[1].timing & QMI_M1_TIMING_CLKDIV_BITS) >> QMI_M1_TIMING_CLKDIV_LSB);
         const unsigned flash =
             sys / ((qmi_hw->m[0].timing & QMI_M0_TIMING_CLKDIV_BITS) >> QMI_M0_TIMING_CLKDIV_LSB);
-        snprintf(line, sizeof(line), "M2  CPU %u  PSRAM %u  FLASH %u MHz", sys, psram, flash);
+        snprintf(line, sizeof(line), "RP2350  CPU %u  PSRAM %u  FLASH %u MHz", sys, psram, flash);
         text_center(FOOT_Y, line, C_DIM);
     }
     text_center(FOOT_Y + 11, "Port (c) 2026 Mikhail Matveev", C_TEXT);
@@ -487,7 +487,7 @@ static void screen(const char *bar, const char *hint) {
     panel();
     /* the bats fly over this */
     memcpy(scene, scr, sizeof(scene));
-    text_center(SUB_Y, "for RP2350  -  frank-war2 " CASTLE_VERSION, C_TEXT);
+    text_center(SUB_Y, "for RP2350  -  FRANK War2 " CASTLE_VERSION, C_TEXT);
     text_center(SUB_Y + 10, "Warcraft II (c) 1995-97 Blizzard", C_DIM);
     separator(SEP1_Y);
     separator(SEP2_Y);

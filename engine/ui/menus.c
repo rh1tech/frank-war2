@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -301,8 +301,6 @@ static struct { char name[17], desc[33]; int w, h, players; } maps[CUSTOM_MAPS];
 static int maps_loaded, map_size_choice, nshown, shown_map[CUSTOM_MAPS];
 
 /* the settings; the front end reads them */
-int w2_set_cursor_speed = 96, w2_set_game_speed = 6, w2_set_music = 0x1800, w2_set_sfx = 0x3FFF;
-int w2_set_speech = 1, w2_set_ack = 1, w2_set_building = 1;
 
 static item laid[NSOURCES][MAX_ITEMS];
 /* the tip, the mode and the wrapped lines */

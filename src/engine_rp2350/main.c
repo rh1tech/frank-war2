@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -16,7 +16,7 @@
 /*
  * the engine on the board: start-up and the frame loop. The
  * game is engine/ (the simulation) with engine/ui's screens
- * and interface; this file and its neighbours are the FRANK M2's side.
+ * and interface; this file and its neighbours are the FRANK board's side.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -148,7 +148,7 @@ int main(void) {
     multicore_launch_core1_with_stack(core1_main, core1_stack, sizeof core1_stack);
 
     shell_welcome();
-    shell_printf("frank-war2 %s (engine) on M2\n", W2_VERSION);
+    shell_printf("FRANK War2 %s, the PSX edition.\n", W2_VERSION);
     platform_init_usb();
     board_audio_init();
     wait_until(sd_ok, "NO SD CARD", "Insert a microSD card with the Warcraft II data in /war2.");

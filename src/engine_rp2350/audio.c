@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -29,7 +29,10 @@
 #include "board.h"
 #include "voices.h"
 
-#define RATE 44100
+#ifndef BOARD_AUDIO_RATE
+#define BOARD_AUDIO_RATE 44100
+#endif
+#define RATE BOARD_AUDIO_RATE
 #define RING 4096    /* frames, a power of two (~93 ms) */
 #define TARGET 2048  /* the level a top-up fills to (~46 ms) */
 #define DMA_FRAMES 441
@@ -37,9 +40,17 @@
 static uint32_t ring[RING]; /* L | R << 16 */
 static volatile uint32_t wr, rd;
 static volatile bool use_i2s;
+static int volume_10 = 10, effects_on = 1, music_on = 1;
+
+/* the output (HDMI or the I2S DAC), the volume 0..10 and what is heard (the settings window) */
+void board_audio_set(bool hdmi, int volume, bool effects, bool music) {
+    use_i2s = !hdmi, volume_10 = volume < 0 ? 0 : volume > 10 ? 10 : volume, effects_on = effects, music_on = music;
+}
 volatile uint32_t board_audio_underruns, board_audio_taken;
 uint32_t board_music_us; /* the music's decoding time, summed ("perf") */
 uint32_t board_audio_level(void) { return wr - rd; }
+/* a copy of every frame mixed (the console's "rec"): NULL when off */
+void (*board_audio_tap)(const int16_t *left, const int16_t *right, int n);
 
 static inline uint32_t take(void) {
     uint32_t r = rd;
@@ -85,11 +96,15 @@ void board_audio_fill(void) {
         uint32_t n = TARGET - level;
         if (n > 256) n = 256;
         w2_sound_mix(mono, (int)n, RATE);
+        if (!effects_on) memset(mono, 0, n * sizeof *mono);
         static int16_t right[256];
         memcpy(right, mono, n * sizeof *mono);
         uint32_t m0 = time_us_32();
-        board_music_mix(mono, right, (int)n);
+        if (music_on) board_music_mix(mono, right, (int)n);
         board_music_us += time_us_32() - m0;
+        if (volume_10 < 10)
+            for (uint32_t i = 0; i < n; i++) mono[i] = (int16_t)(mono[i] * volume_10 / 10), right[i] = (int16_t)(right[i] * volume_10 / 10);
+        if (board_audio_tap) board_audio_tap(mono, right, (int)n);
         uint32_t w = wr;
         for (uint32_t i = 0; i < n; i++) ring[(w + i) & (RING - 1)] = (uint16_t)mono[i] | (uint32_t)(uint16_t)right[i] << 16;
         __dmb();

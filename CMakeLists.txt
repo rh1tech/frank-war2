@@ -1,4 +1,4 @@
-# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# FRANK War2 — Warcraft II for the FRANK boards (RP2350)
 # https://github.com/rh1tech/frank-war2
 #
 # Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -11,10 +11,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Warcraft II (PlayStation version) for RP2350 (FRANK M2 board)
+# FRANK War2: Warcraft II for RP2350 (the FRANK boards, M2 pinout)
 #
-# The game engine (engine/) with the PlayStation version's interface; it reads
-# the game's files from the user's own PSX disc.
+# The game engine (engine/) with two interfaces: the PSX game's (frank-war2,
+# from the user's own PSX disc) and the PC game's at 640x480 (frank-war2-pc,
+# the PSX disc's MAINDAT and the user's own Warcraft II PC CD).
 
 cmake_minimum_required(VERSION 3.13)
 
@@ -149,6 +150,7 @@ pico_add_extra_outputs(frank-war2-diag)
 file(GLOB W2_ENGINE_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/engine/sim/*.c
     ${CMAKE_CURRENT_LIST_DIR}/engine/data/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/engine/common/*.c
     ${CMAKE_CURRENT_LIST_DIR}/engine/ui/*.c)
 list(APPEND W2_ENGINE_SOURCES ${CMAKE_CURRENT_LIST_DIR}/engine/host/host.c)
 add_library(w2_engine_core OBJECT ${W2_ENGINE_SOURCES})
@@ -186,3 +188,57 @@ else()
 endif()
 pico_enable_stdio_uart(frank-war2 1)
 pico_add_extra_outputs(frank-war2)
+
+
+# ---------------------------------------------------------------------
+# The PC interface's firmware: the same engine with engine/pc, the DOS
+# game's look at 640x480 from the PC CD's files (frank-war2-pc)
+# ---------------------------------------------------------------------
+file(GLOB W2_PC_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/engine/sim/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/engine/data/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/engine/common/*.c
+    ${CMAKE_CURRENT_LIST_DIR}/engine/pc/*.c)
+list(APPEND W2_PC_SOURCES ${CMAKE_CURRENT_LIST_DIR}/engine/host/host.c)
+add_library(w2_pc_core OBJECT ${W2_PC_SOURCES})
+target_include_directories(w2_pc_core PRIVATE engine/include engine/host engine/pc)
+target_compile_definitions(w2_pc_core PRIVATE W2_HOST_NO_MAIN W2_SAVE_SECTIONS
+    "PC_FRAME_SECTION=__attribute__((section(\".sram_bss.pc_frame\")))"
+    "PC_FAST=__attribute__((section(\".time_critical.pc\")))"
+    "PC_SRAM=__attribute__((section(\".sram_bss.pc_tiles\")))"
+    malloc=w2b_malloc calloc=w2b_calloc realloc=w2b_realloc free=w2b_free)
+target_compile_options(w2_pc_core PRIVATE -O2 -fdata-sections -ffunction-sections
+    -include ${CMAKE_CURRENT_LIST_DIR}/src/engine_rp2350/board_heap.h)
+target_link_libraries(w2_pc_core PRIVATE pico_base_headers)
+
+# the engine's linker script, its sections by this object library's name
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/memmap_engine.ld W2_PC_LD)
+string(REPLACE "w2_engine_core.dir" "w2_pc_core.dir" W2_PC_LD "${W2_PC_LD}")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/memmap_pc.ld "${W2_PC_LD}")
+
+add_executable(frank-war2-pc
+    src/engine_rp2350/pc_main.c
+    src/engine_rp2350/pc_video.c
+    src/engine_rp2350/pc_input.c
+    src/engine_rp2350/audio.c
+    src/engine_rp2350/music.c
+    src/engine_rp2350/files.c
+    src/engine_rp2350/heap.c
+    src/engine_rp2350/pc_shell.c
+    src/common/ui_font.c
+    $<TARGET_OBJECTS:w2_pc_core>
+)
+target_include_directories(frank-war2-pc PRIVATE src/engine_rp2350 engine/include engine/host engine/pc)
+target_compile_definitions(frank-war2-pc PRIVATE BOARD_AUDIO_RATE=48000)
+target_link_libraries(frank-war2-pc w2_platform hardware_dma pico_multicore pico_sync)
+pico_set_linker_script(frank-war2-pc ${CMAKE_CURRENT_BINARY_DIR}/memmap_pc.ld)
+target_link_options(frank-war2-pc PRIVATE -Wl,--wrap=panic -Wl,--print-memory-usage)
+set_property(TARGET frank-war2-pc APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/memmap_engine.ld)
+if(USB_HID_ENABLED)
+    pico_enable_stdio_usb(frank-war2-pc 0)
+else()
+    pico_enable_stdio_usb(frank-war2-pc 1)
+    target_compile_definitions(frank-war2-pc PRIVATE PICO_STDIO_USB_STDOUT_TIMEOUT_US=0)
+endif()
+pico_enable_stdio_uart(frank-war2-pc 1)
+pico_add_extra_outputs(frank-war2-pc)

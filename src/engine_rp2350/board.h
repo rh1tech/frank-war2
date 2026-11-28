@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -15,7 +15,7 @@
 
 /*
  * the engine on the board: the glue between engine/ui and the
- * FRANK M2's video, audio, input, files and memory.
+ * FRANK board's video, audio, input, files and memory.
  */
 #ifndef W2_BOARD_H
 #define W2_BOARD_H

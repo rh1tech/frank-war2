@@ -1,5 +1,5 @@
 #!/bin/bash
-# frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+# FRANK War2 — Warcraft II for the FRANK boards (RP2350)
 # https://github.com/rh1tech/frank-war2
 #
 # Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -40,7 +40,7 @@ fi
 DIR=build/m2$SUFFIX
 [ -n "$CLEAN" ] && rm -rf "$DIR"
 mkdir -p build
-echo "Building frank-war2: M2 USB_HID=$HID CPU=${CPU}MHz PSRAM=${PSRAM}MHz flash=${FLASH}MHz -> $DIR"
+echo "Building FRANK War2: M2 USB_HID=$HID CPU=${CPU}MHz PSRAM=${PSRAM}MHz flash=${FLASH}MHz -> $DIR"
 cmake -S . -B "$DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release -DPICO_PLATFORM=rp2350 \
     -DBOARD_VARIANT=M2 -DUSB_HID=$HID \
     -DCPU_SPEED=$CPU -DPSRAM_SPEED=$PSRAM -DFLASH_SPEED=$FLASH > "$DIR.cmake.log" 2>&1 \

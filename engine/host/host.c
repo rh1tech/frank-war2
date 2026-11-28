@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -561,6 +561,8 @@ int w2_host_demo(unsigned map) {
 }
 
 int w2_host_demo_over(void) { return demo_over; }
+
+unsigned w2_host_map(void) { return cfg.map; }
 
 int w2_host_result(void) { return over_mode == MODE_VICTORY ? 1 : over_mode == MODE_LOSS ? -1 : 0; }
 

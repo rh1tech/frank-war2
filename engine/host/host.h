@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -30,6 +30,7 @@ int w2_host_game(int campaign, unsigned map, int race, int res);
  * tileset (-1 = the map's); they stay until changed */
 void w2_host_custom(int opponents, int one_peasant, int era);
 int w2_host_result(void);  /* 1 won, -1 lost, 0 not over */
+unsigned w2_host_map(void); /* the game's map (an archive id) */
 int w2_host_demo(unsigned map); /* an attract-mode game; 0 or an exit code */
 int w2_host_demo_over(void);      /* the game's own demo limit came */
 /* the host's play state for a saved game (its size; written when out has room), and

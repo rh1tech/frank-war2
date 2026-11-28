@@ -1,5 +1,5 @@
 /*
- * frank-war2 — Warcraft II (PlayStation version) for the FRANK M2 (RP2350)
+ * FRANK War2 — Warcraft II for the FRANK boards (RP2350)
  * https://github.com/rh1tech/frank-war2
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
@@ -424,7 +424,10 @@ static const w2_type_sounds types[W2_SOUND_TYPES] = {
 typedef struct sample {
     char name[9];
     int16_t *pcm;
-    int len, loop; /* loop: the sample index playback repeats from, or -1 */
+    const uint8_t *u8; /* or 8-bit unsigned samples (pcm NULL) */
+    void *own;         /* the buffer to free with the sample (u8's), or NULL */
+    int len, loop;     /* loop: the sample index playback repeats from, or -1 */
+    unsigned pitch;    /* its own playback pitch (4096 = 44100 Hz), or 0: the row's */
 } sample;
 
 static sample *samples;
@@ -462,7 +465,8 @@ static void decode(sample *s, const uint8_t *p, int bytes) {
 
 typedef struct voice {
     const sample *s;
-    uint32_t pos, step; /* 16.16 sample positions */
+    uint64_t pos;  /* 16.16 sample position: 64 bits, for streams longer than 65536 samples */
+    uint32_t step;
     int left;           /* frames until it is stopped, or 0 */
     int age;            /* frames since it started */
 } voice;
@@ -471,7 +475,7 @@ static voice voices[VOICES];
 
 static void drop_bank(void) {
     for (int i = 0; i < VOICES; i++) voices[i].s = NULL;
-    for (int i = 0; i < nsamples; i++) free(samples[i].pcm);
+    for (int i = 0; i < nsamples; i++) free(samples[i].pcm), free(samples[i].own);
     free(samples), samples = NULL, nsamples = 0;
 }
 
@@ -502,6 +506,26 @@ int w2_sound_load(int race) {
     drop_bank();
     bank = 3 * (race & 1) + rand() % 3;
     return load_id(FIRST_BANK + (unsigned)bank);
+}
+
+/* a bank whose samples another source supplies by name: every sample the rows name for one of
+ * the race's banks */
+int w2_sound_load_named(int race, int (*load)(const char *name, const uint8_t **u8, void **own, int *len, unsigned *pitch)) {
+    drop_bank();
+    bank = 3 * (race & 1) + rand() % 3;
+    samples = calloc(W2_SOUND_IDS, sizeof *samples);
+    if (!samples) return -1;
+    for (int id = 0; id < W2_SOUND_IDS; id++) {
+        const char *name = rows[id][bank].entry;
+        int known = !name[0];
+        for (int i = 0; i < nsamples && !known; i++) known = !strcmp(samples[i].name, name);
+        if (known) continue;
+        sample *t = &samples[nsamples];
+        if (load(name, &t->u8, &t->own, &t->len, &t->pitch)) continue;
+        strncpy(t->name, name, 8), t->loop = -1;
+        nsamples++;
+    }
+    return 0;
 }
 
 /* the front end's bank */
@@ -547,8 +571,9 @@ void w2_sound_play(int id) {
     if (!r->pitch) r = &rows[38 - 1][bank]; /* the button click */
     const sample *s = r->pitch ? find(r->entry) : NULL;
     if (!s || !s->len) return;
-    start(s, r->pitch & 0x7FFF, r->length);
-    if (r->pitch & PHASE) start(s, (r->pitch & 0x7FFF) + PHASE_STEP, r->length);
+    unsigned pitch = s->pitch ? s->pitch : r->pitch & 0x7FFF;
+    start(s, pitch, r->length);
+    if (r->pitch & PHASE) start(s, pitch + PHASE_STEP, r->length);
 }
 
 static sample speech; /* one long stream, the caller's samples */
@@ -556,8 +581,22 @@ static sample speech; /* one long stream, the caller's samples */
 void w2_sound_play_pcm(int16_t *pcm, int n, unsigned pitch) {
     for (int i = 0; i < VOICES; i++)
         if (voices[i].s == &speech) voices[i].s = NULL;
-    speech.pcm = pcm, speech.len = pcm ? n : 0, speech.loop = -1;
+    speech.pcm = pcm, speech.u8 = NULL, speech.len = pcm ? n : 0, speech.loop = -1;
     if (speech.len) start(&speech, pitch, 0);
+}
+
+void w2_sound_play_pcm8(const uint8_t *u8, int n, unsigned pitch) {
+    for (int i = 0; i < VOICES; i++)
+        if (voices[i].s == &speech) voices[i].s = NULL;
+    speech.pcm = NULL, speech.u8 = u8, speech.len = u8 ? n : 0, speech.loop = -1;
+    if (speech.len) start(&speech, pitch, 0);
+}
+
+/* a stream given to w2_sound_play_pcm still sounds */
+int w2_sound_busy_pcm(void) {
+    for (int i = 0; i < VOICES; i++)
+        if (voices[i].s == &speech && (voices[i].pos >> 16) < (uint32_t)speech.len) return 1;
+    return 0;
 }
 
 void w2_sound_stop_all(void) {
@@ -575,12 +614,12 @@ void w2_sound_mix(int16_t *out, int n, int rate) {
         for (int i = 0; i < VOICES; i++) {
             voice *v = &voices[i];
             if (!v->s) continue;
-            uint32_t at = v->pos >> 16;
+            uint32_t at = (uint32_t)(v->pos >> 16);
             if (at >= (uint32_t)v->s->len) {
                 if (v->s->loop < 0) continue;
-                v->pos = (uint32_t)v->s->loop << 16, at = (uint32_t)v->s->loop;
+                v->pos = (uint64_t)v->s->loop << 16, at = (uint32_t)v->s->loop;
             }
-            sum += v->s->pcm[at];
+            sum += v->s->pcm ? v->s->pcm[at] : (v->s->u8[at] - 128) * 256;
             v->pos += v->step;
         }
         sum = sum / 2 * w2_set_sfx / 0x3FFF;
