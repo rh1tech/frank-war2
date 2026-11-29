@@ -188,7 +188,39 @@ analog output: its DAC, codec or PWM), the volume, sound effects and music on
 or off, and the mouse speed. They are kept in `/war2/frank.cfg`. Saved games
 go to `/war2/save/pc/`.
 
-## 7. Building from source
+## 7. On a Mac
+
+FRANK War2 also runs on macOS 11 or later (Apple silicon and Intel), the same
+engine as on the board: `frank-war2_mac_<version>.dmg` holds two apps,
+**FRANK War2 PSX** and **FRANK War2 PC**.
+
+1. Open the DMG and drag both apps (or the one you want) to Applications.
+2. Start one. The first time it shows what it needs: drag your disc images
+   (the `.cue` file, with its `.bin` or `.img` beside it) onto the window.
+   - the PSX disc image (both apps need it);
+   - for the PC edition, the PC CD image: Beyond the Dark Portal (both
+     campaigns) or Tides of Darkness; the music comes from the audio tracks
+     of the Tides of Darkness CD, so drag that one too for music.
+
+   The files are copied out of the images in a few seconds (no Python, no
+   tools) into `~/Library/Application Support/rh1tech/FRANK War2`, once for
+   both apps, with the same layout as the card's `/war2` folder. The images
+   are not needed afterwards. Dragging another image there later adds it.
+3. Press Enter to play.
+
+On a Mac:
+
+| | |
+|---|---|
+| Fullscreen | Cmd+F or Cmd+Enter (Alt+Enter, F11 too) |
+| F1-F12 (F10 the menu, F12 the PC edition's settings) | Fn+F1 ... Fn+F12 on a Mac keyboard |
+| Quit | Cmd+Q |
+
+The window keeps the 4:3 picture whatever its size. The saved games are in
+the same folder (`save/` and `save/pc/`); they are not the board's (a saved
+game is the engine's memory, and the board's is 32-bit).
+
+## 8. Building from source
 
 You need the Pico SDK 2.2, the Arm GNU toolchain 14, CMake, Ninja and
 Python 3.
@@ -202,3 +234,12 @@ cd frank-war2
 
 `./build.sh BOARD` without `release` makes the development build: the USB
 CDC console on the native port, used by the bench scripts (README.md).
+
+The Mac apps (CMake, Xcode's command-line tools; SDL2 is fetched and built
+with them):
+
+```
+cmake -S desktop -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build-desktop        # build-desktop/FRANK War2 PSX.app, FRANK War2 PC.app
+desktop/build_mac.sh               # universal, signed, the DMG in release/ (NOTARY_PROFILE: notarized)
+```

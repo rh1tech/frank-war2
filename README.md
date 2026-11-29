@@ -13,6 +13,9 @@ PICO-PC, UKTailwind Pico Computer 3, Olimex RP2350pc and Adafruit Fruit Jam.
 flash it, which files from your discs go on the microSD card, and the
 controls.
 
+It also runs on the Mac: two apps (PSX and PC editions) that take your disc
+images dragged onto their window ([INSTALL.md](INSTALL.md#7-on-a-mac)).
+
 One engine, two editions:
 
 - **PSX edition** (`frank-war2_<board>_psx_<version>.uf2`): *Warcraft II:
@@ -61,6 +64,7 @@ PSX's 320x240, shown line-doubled at 640x480@60.
 | `src/engine_rp2350/` | The board: HDMI scan-out of the 320x240 frame (the PC edition: 640x480 through its palette, the cursor laid over), the audio mix (HDMI, or frank-sdk's analog output), music streamed from the card, keyboard and mouse, files on FatFs, the engine's state in PSRAM (frank-sdk's linker script, patched in `CMakeLists.txt`). |
 | `src/rp2350/`, `src/common/` | The firmware's own screens (welcome, errors), the file transfer over the USB CDC console, fonts. |
 | `frank-sdk/` | The submodule: clocks, PSRAM, heap, console, reboot and hang recovery, HDMI (`psx_video`), audio, microSD, USB/PS/2 input, the board files. |
+| `desktop/` | The Mac apps (SDL2): the window, the 60 Hz clock, the import of the disc images (`import.c`, the tools' work in C), the packaging (`build_mac.sh`). |
 | `tools/` | Disc extraction, music ripping, the bench scripts (flashing, console, HDMI capture). |
 
 ## Building and flashing

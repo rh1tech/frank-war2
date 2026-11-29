@@ -152,7 +152,8 @@ typedef struct pc_settings_t {
 } pc_settings_t;
 extern pc_settings_t pc_settings;
 extern void (*pc_settings_apply)(void); /* the platform takes them up (optional) */
-extern void (*pc_restart)(void);        /* the platform's restart (optional) */
+extern void (*pc_restart)(void);        /* the platform's restart (optional: without it, no Restart button) */
+extern int pc_settings_no_output;      /* the platform has one sound output: no choice shown */
 void pc_settings_load(void);            /* $W2_CONFIG (/war2/frank.cfg) */
 
 /* ---- sounds (sounds.c) ---- */

@@ -27,6 +27,7 @@ pc_settings_t pc_settings = {1, 10, 1, 1, 5};
 static const pc_settings_t defaults = {1, 10, 1, 1, 5};
 void (*pc_settings_apply)(void);
 void (*pc_restart)(void);
+int pc_settings_no_output;
 
 static void path(char *out, size_t n) {
     const char *d = getenv("W2_CONFIG");
@@ -97,8 +98,10 @@ void pc_settings_screen(void) {
             confirming = 0;
         return;
     }
-    pcm_text(PC_FONT_GAME, x, 112, "Sound output", PC_INK_YELLOW, 0);
-    if (pcm_choice(1, vx, 108, w, outputs[pc_settings.output], &pc_settings.output, 2)) changed();
+    if (!pc_settings_no_output) {
+        pcm_text(PC_FONT_GAME, x, 112, "Sound output", PC_INK_YELLOW, 0);
+        if (pcm_choice(1, vx, 108, w, outputs[pc_settings.output], &pc_settings.output, 2)) changed();
+    }
     pcm_text(PC_FONT_GAME, x, 148, "Volume", PC_INK_YELLOW, 0);
     if (pcm_slider(3, vx + 20, 146, &pc_settings.volume, 10)) changed();
     snprintf(s, sizeof s, "%d%%", pc_settings.volume * 10);
@@ -113,7 +116,7 @@ void pc_settings_screen(void) {
     snprintf(s, sizeof s, "%d", pc_settings.mouse);
     pcm_text(PC_FONT_SMALL, vx + 196, 260, s, PC_INK_WHITE, 0);
     if (pcm_button(10, cx - 160, 300, PCM_SMALL, "d\x04" "D\x01" "efaults", 1)) pc_settings = defaults, changed();
-    if (pcm_button(11, cx - 40, 300, PCM_SMALL, "r\x04" "R\x01" "estart", pc_restart != NULL)) confirming = 1;
+    if (pc_restart && pcm_button(11, cx - 40, 300, PCM_SMALL, "r\x04" "R\x01" "estart", 1)) confirming = 1;
     if (pcm_button(12, cx + 80, 300, PCM_SMALL, "\x10" "Return", 1) || pcm_button(13, -500, -500, PCM_SMALL, "\x1F", 1))
         close_window();
     pcm_text(PC_FONT_SMALL, cx, 340, "F12 or Esc: close", PC_INK_GREY, 1);
