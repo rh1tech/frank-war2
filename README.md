@@ -5,28 +5,20 @@ It has HDMI picture and sound (or the board's analog output), USB or PS/2
 keyboard and mouse, and reads the game's own files from the microSD card. The
 project ID is `frank-war2`. It is built on
 [frank-sdk](https://github.com/rh1tech/frank-sdk) (the platform and drivers),
-for every frank-sdk board with HDMI over HSTX:
+for every frank-sdk board with HDMI over HSTX: FRANK M2 (and FRANK, PGA,
+MegaFRANK, miniFRANK), FRANK Next rev A and B, FRANK Z0, FRANK Nano, Olimex
+PICO-PC, UKTailwind Pico Computer 3, Olimex RP2350pc and Adafruit Fruit Jam.
 
-| Board | `BOARD` | Keyboard and mouse (release) |
-|---|---|---|
-| FRANK M2 / Murmulator 2.0 pinout (FRANK, PGA, MegaFRANK, miniFRANK) | `M2` | USB, PS/2 |
-| FRANK Next rev A, rev B | `NA`, `NB` | USB (hub) |
-| FRANK Z0 | `FZ` | PIO-USB |
-| FRANK Nano | `FN` | PIO-USB |
-| Olimex PICO-PC + Pico 2 | `PC` | USB, PS/2 |
-| UKTailwind Pico Computer 3 | `TW` | USB (hub) |
-| Olimex RP2350pc | `OL` | USB (hub) |
-| Adafruit Fruit Jam | `AF` | PIO-USB |
-
-Boards with PIO HDMI only (M1, the Waveshare RP2350-PiZero) are not targets:
-both editions send 16-bit lines, and PIO HDMI takes 8-bit palette pixels
-(at 640x480, 16 colours).
+**To play: [INSTALL.md](INSTALL.md)**: which firmware file to take, how to
+flash it, which files from your discs go on the microSD card, and the
+controls.
 
 One engine, two editions:
 
-- **PSX edition** (`frank-war2`): *Warcraft II: The Dark Saga* as the 1997
-  PlayStation game plays and looks, from your PSX disc's files.
-- **PC edition** (`frank-war2-pc`): the same simulation and AI with the DOS
+- **PSX edition** (`frank-war2_<board>_psx_<version>.uf2`): *Warcraft II:
+  The Dark Saga* as the 1997 PlayStation game plays and looks, from your PSX
+  disc's files.
+- **PC edition** (`frank-war2_<board>_pc_<version>.uf2`): the same simulation and AI with the DOS
   game's look at 640x480: its art, fonts, sounds, briefings with speech,
   menus and mouse interface, from your Warcraft II PC CD (Tides of Darkness
   and Beyond the Dark Portal). The unit and map data still come from the PSX
@@ -57,51 +49,19 @@ PSX's 320x240, shown line-doubled at 640x480@60.
 | `frank-sdk/` | The submodule: clocks, PSRAM, heap, console, reboot and hang recovery, HDMI (`psx_video`), audio, microSD, USB/PS/2 input, the board files. |
 | `tools/` | Disc extraction, music ripping, the bench scripts (flashing, console, HDMI capture). |
 
-## Preparing the SD card
-
-You need your own disc of *Warcraft II: The Dark Saga* for the PlayStation
-(USA, SLUS-00480) as an image (`.bin` + `.cue`), and, for the music for now,
-the Tides of Darkness PC CD image (only if REDDAT.WAR is not on the card).
-
-```
-python3 tools/disc_extract.py ".../WarCraft II - The Dark Saga (USA).cue"   # -> build/disc
-python3 tools/rip_music.py ".../WC2TOD.cue" build/music                       # -> build/music/ast1..16.wav
-```
-
-The engine reads the disc's files as they are (`build/disc` on the Mac); the card holds
-them unchanged:
-
-```
-/war2/disc/MAINDAT.WAR STRAMER.WAR SNDAMER.WAR MUDDAT.CUD REDDAT.WAR ...
-/war2/music/ast1.wav ... ast16.wav   only without REDDAT.WAR
-/war2/save/                memory card saves (made by the game)
-```
-
-For the PC edition, also copy the PC CD's files (`tools/dos_extract.py`
-takes the CD image and writes `build/dos`):
-
-```
-/war2/disc/MAINDAT.WAR                                   from the PSX disc
-/war2/dos/MAINDAT.WAR REZDAT.WAR STRDAT.WAR SFXDAT.SUD SNDDAT.WAR
-/war2/music/ast1.wav ... ast16.wav                       the CD's music tracks
-/war2/save/pc/             saved games (made by the game)
-/war2/frank.cfg            the F12 settings (made by the game)
-```
-
-Copy the files with a card reader, or over USB to a board running the
-development build (`tools/console.py put`).
-
 ## Building and flashing
 
 You need the Pico SDK 2.2, the Arm GNU toolchain 14, CMake, Ninja, Python 3
 (numpy, Pillow, pyserial) and ffmpeg.
 
-    git submodule update --init           # frank-sdk
+    git clone --recursive https://github.com/rh1tech/frank-war2   # with frank-sdk
+                                          # (an existing clone: git submodule update --init)
     ./build.sh [BOARD]                    # development: USB CDC console -> build-m2/m2_frank-war2.uf2
     ./build.sh BOARD release              # release: the keyboard/mouse on the native USB (or PIO-USB)
                                           # (each build dir has both editions: <board>_frank-war2.uf2,
                                           #  <board>_frank-war2-pc.uf2)
-    ./release.sh 1.00                     # every board -> release/<board>_frank-war2[-pc]_1_00.uf2
+    ./release.sh 1.00                     # every board, both editions ->
+                                          # release/frank-war2_<board>_psx_1_00.uf2, ..._pc_1_00.uf2
     ./flash.sh [frank-war2|frank-war2-pc] [build-m2]   # "~BOOT~" over the USB CDC console, then picotool load -v -x
     tools/reflash.sh                      # the same, and over SWD into BOOTSEL if the firmware does not answer
 
@@ -110,33 +70,21 @@ The clocks are the board file's (frank-sdk `boards/<board>.yaml`; M2: CPU
 overrides. `FRANK_SDK=../frank-sdk ./build.sh` builds against another frank-sdk
 checkout.
 
-## Controls
-
-The PSX pad's functions on the keyboard and mouse:
-
-| PSX pad | Keyboard and mouse |
-|---|---|
-| D-pad: pointer | mouse; at the screen edge the view scrolls |
-| L2 + R2 + d-pad: scroll | arrows |
-| Cross: select, drag, accept | left button |
-| Circle: cancel, deselect | right button, Esc |
-| Square: command pop-up | Space, middle button |
-| Triangle: info box | I |
-| Start: pause menu (save, load, options) | F10, Enter |
-| L1 / R1 held | Shift / Ctrl |
-| Store / jump to view 0-2 | Ctrl + F1-F3 / F1-F3 |
-| Centre on the selection | Home |
-| Minimap | Tab |
+Supported boards and what each has: [INSTALL.md](INSTALL.md#2-pick-the-firmware-file).
+Boards with PIO HDMI only (M1, the Waveshare RP2350-PiZero) are not targets:
+both editions send 16-bit lines, and PIO HDMI takes 8-bit palette pixels
+(at 640x480, 16 colours).
 
 ## Development
 
 - Console: the board's USB CDC port in a `./build.sh` build. Never the debug
   probe's port. `tools/console.py cap|cmd|put|get|reset|bootsel`. frank-sdk's
   own commands are there too: `~C help~` lists them all (`clocks`, `mem`,
-  `bootinfo`, `sd`, `video`...). File transfers (`get`, `put`) need the USB
+  `bootinfo`, `sd`, `video` for the HDMI counters...). File transfers (`get`, `put`) need the USB
   console without a USB host beside it: M2, NA, NB, PC, OL.
 - Console commands (`~C ...~`): `get`, `put`, `ls`, `mkdir`, `rm` for files
-  on the card; `in AT:VERB A,B;...` scripted input (`key`, `left`, `right`, `east`, `west`,
+  on the card (`tools/console.py put` copies the game files onto a board's
+  card without a card reader); `in AT:VERB A,B;...` scripted input (`key`, `left`, `right`, `east`, `west`,
   `move`, `up`, `down`, AT in frames from now); `perf` prints the frame times;
   in the PC edition `maxblock` the largest PSRAM block left;
   `release` closes the data files and stops the game, so they can be replaced
