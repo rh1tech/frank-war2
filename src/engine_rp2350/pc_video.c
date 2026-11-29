@@ -24,10 +24,12 @@
  * the vertical blank.
  */
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "hardware/sync.h"
 #include "pico/stdlib.h"
+#include "frank/platform.h"
 #include "psx_video.h"
 
 #include "pc.h"
@@ -94,9 +96,19 @@ static void __not_in_flash_func(on_line)(uint32_t out_line, psxv_line_t *line) {
     line->mode = PSXV_LINE_NATIVE;
 }
 
+/* "~C video~": the HDMI driver's counters (a dropout on the sink shows as a resync) */
+static void cmd_video(const char *args) {
+    (void)args;
+    extern volatile uint32_t psxv_late, psxv_fifo_low, psxv_resyncs;
+    printf("video: hstx %dx%d, frame %lu, late IRQs %lu, FIFO found empty %lu, resyncs %lu\n", psxv_out_w(), psxv_out_h(),
+           (unsigned long)psxv_frame_count, (unsigned long)psxv_late, (unsigned long)psxv_fifo_low,
+           (unsigned long)psxv_resyncs);
+}
+
 void board_video_init(void) {
     psxv_set_line_callback(on_line);
     psxv_set_vsync_callback(on_vsync);
+    frank_console_add("video", cmd_video, "the HDMI counters: frames, late line IRQs, empty FIFO, resyncs");
 }
 
 void board_palette_update(void) {
