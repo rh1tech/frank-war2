@@ -33,7 +33,11 @@ def glyph_mask(ttf, box):
     x = (box[0] + box[2]) / 2 - (l + r) / 2
     y = (box[1] + box[3]) / 2 - (t + b) / 2
     d.text((x, y), "W", font=f, fill=255)
-    return m
+    # centred by its weight, not its box: the W's right side has a spike that
+    # widens the box more than it adds to what the eye sees
+    a = np.asarray(m, dtype=np.float32)
+    cx = (a.sum(axis=0) * np.arange(N)).sum() / a.sum()
+    return ImageChops.offset(m, int(round((box[0] + box[2]) / 2 - cx)), 0)
 
 
 def metal(mask):
@@ -59,16 +63,43 @@ def metal(mask):
     return Image.fromarray(out, "RGBA")
 
 
+def squircle(inset, half, dy=0.0):
+    """Apple's icon shape (a superellipse, |x|^5 + |y|^5 = 1) of half-size `half`,
+    `inset` pixels inside it, as an antialiased L image of N x N"""
+    k = 4
+    yy, xx = np.mgrid[0:N * k, 0:N * k].astype(np.float32) / k
+    c = N / 2
+    h = half - inset
+    v = np.abs((xx - c) / h) ** 5 + np.abs((yy - c - dy) / h) ** 5
+    a = (v <= 1).astype(np.float32).reshape(N, k, N, k).mean(axis=(1, 3))
+    return Image.fromarray((a * 255).astype(np.uint8), "L")
+
+
+def ring(img, shape_at, inset0, inset1, colour):
+    """a band between two insets of the tile's shape"""
+    band = ImageChops.subtract(shape_at(inset0), shape_at(inset1))
+    layer = Image.new("RGBA", (N, N), colour)
+    layer.putalpha(band)
+    img.alpha_composite(layer)
+
+
 def tile(mac):
-    """the stone tile: the macOS grid's rounded square (mac), or the full square"""
+    """the stone tile: Apple's squircle on its icon grid (mac), or a rounded full square"""
     img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
     m = N * 100 // 1024 if mac else N * 24 // 1024
-    r = N * 185 // 1024 if mac else N * 150 // 1024
+    r = N * 150 // 1024
     box = (m, m, N - m, N - m)
+    half = (N - 2 * m) / 2
     if mac:
+        shape_at = lambda inset: squircle(inset, half)
         sh = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-        ImageDraw.Draw(sh).rounded_rectangle((m, m + N // 64, N - m, N - m + N // 64), r, fill=(0, 0, 0, 130))
+        sh.putalpha(squircle(0, half, N / 64).point(lambda p: p * 0.5))
         img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(N // 60)))
+    else:
+        def shape_at(inset):
+            s = Image.new("L", (N, N), 0)
+            ImageDraw.Draw(s).rounded_rectangle((m + inset, m + inset, N - m - inset, N - m - inset), max(r - inset, 1), fill=255)
+            return s
     rng = np.random.default_rng(7)
     noise = rng.normal(0, 1, (N // 8, N // 8)).astype(np.float32)
     noise = np.asarray(Image.fromarray(noise).resize((N, N), Image.BICUBIC), dtype=np.float32)
@@ -76,14 +107,13 @@ def tile(mac):
     v = 1 - 0.55 * ((xx - 0.5) ** 2 + (yy - 0.42) ** 2) * 2.4  # lighter in the middle
     stone = np.dstack([46 * v + 6 * noise, 50 * v + 6 * noise, 62 * v + 7 * noise])
     stone = Image.fromarray(np.clip(stone, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
-    shape = Image.new("L", (N, N), 0)
-    ImageDraw.Draw(shape).rounded_rectangle(box, r, fill=255)
-    img.paste(stone, (0, 0), shape)
-    d = ImageDraw.Draw(img)
+    img.paste(stone, (0, 0), shape_at(0))
+    # the rim, kept clear of the edge: the system's own mask then never cuts it
     w = N // 40
-    d.rounded_rectangle(box, r, outline=(92, 58, 22), width=w)
-    d.rounded_rectangle((m + w // 2, m + w // 2, N - m - w // 2, N - m - w // 2), r - w // 2, outline=(200, 140, 56), width=w // 3)
-    d.rounded_rectangle((m + w, m + w, N - m - w, N - m - w), r - w, outline=(20, 16, 18), width=w // 3)
+    o = N // 100 if mac else 0
+    ring(img, shape_at, o, o + w, (92, 58, 22, 255))
+    ring(img, shape_at, o + w // 3, o + 2 * w // 3, (210, 150, 60, 255))
+    ring(img, shape_at, o + w, o + w + w // 3, (20, 16, 18, 255))
     return img, box
 
 
