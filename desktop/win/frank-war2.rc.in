@@ -1,0 +1,27 @@
+/* FRANK War2 on Windows: the icon, the manifest, the version */
+#include <winver.h>
+1 ICON "@W2_ICO@"
+1 24 "@W2_MANIFEST@"
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION @W2_MAJOR@,@W2_MINOR@,0,0
+PRODUCTVERSION @W2_MAJOR@,@W2_MINOR@,0,0
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "rh1.tech"
+            VALUE "FileDescription", "@W2_APP_NAME@"
+            VALUE "FileVersion", "@W2_VERSION@"
+            VALUE "InternalName", "@W2_APP_NAME@"
+            VALUE "LegalCopyright", "(c) 2026 Mikhail Matveev, GPL-3.0. Warcraft is a trademark of Blizzard Entertainment; no game data is included."
+            VALUE "OriginalFilename", "@W2_APP_NAME@.exe"
+            VALUE "ProductName", "FRANK War2"
+            VALUE "ProductVersion", "@W2_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

@@ -11,7 +11,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# FRANK War2 on the desktop (macOS; Windows next): the same engine as the
+# FRANK War2 on the desktop (macOS, Windows): the same engine as the
 # firmware, in a window. Two programs, as the two firmware files:
 #   "FRANK War2 PSX"  the PSX edition (engine/ui)
 #   "FRANK War2 PC"   the PC edition (engine/pc)
@@ -19,7 +19,8 @@
 #
 #   cmake -S desktop -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build-desktop
-# (desktop/build_mac.sh: the universal apps, signed, and the DMG)
+# (desktop/build_mac.sh: the universal apps, signed, and the DMG;
+#  desktop/build_win.sh: the Windows .exe files from macOS with MinGW-w64)
 
 cmake_minimum_required(VERSION 3.20)
 
@@ -31,6 +32,9 @@ if(APPLE)
 endif()
 
 project(frank-war2-desktop C)
+if(WIN32)
+    enable_language(RC)
+endif()
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
@@ -63,6 +67,11 @@ set(W2_FLAGS W2_HOST_NO_MAIN W2_SAVE_SECTIONS)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
     set(W2_WARN -Wall -Wextra)
 endif()
+if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    # GCC only, and harmless here: bounded snprintf into short labels, an
+    # unsigned id against a table size
+    list(APPEND W2_WARN -Wno-format-truncation -Wno-sign-compare)
+endif()
 
 # the simulation's state (sim, data but the archive reader) in its own
 # sections: a saved game is that memory (engine/common/savegame.c)
@@ -75,7 +84,19 @@ file(GLOB W2_PC_UI ${ROOT}/engine/pc/*.c)
 
 function(w2_engine name)
     cmake_parse_arguments(E "" "" "SOURCES;INCLUDES" ${ARGN})
-    add_library(${name}_state OBJECT ${W2_STATE})
+    if(WIN32)
+        # Windows: the state's .data and .bss renamed into .data$w2b and
+        # .data$w2d, bracketed by win/w2sections.c's markers
+        add_library(${name}_state STATIC ${W2_STATE})
+        set(_in $<TARGET_FILE:${name}_state>)
+        set(_out ${CMAKE_CURRENT_BINARY_DIR}/lib${name}_state_w2.a)
+        add_custom_command(OUTPUT ${_out}
+            COMMAND ${CMAKE_OBJCOPY} --rename-section .data=.data$w2b --rename-section .bss=.data$w2d ${_in} ${_out}
+            DEPENDS ${name}_state VERBATIM)
+        add_custom_target(${name}_state_w2 DEPENDS ${_out})
+    else()
+        add_library(${name}_state OBJECT ${W2_STATE})
+    endif()
     target_compile_options(${name}_state PRIVATE ${W2_WARN} -include ${ROOT}/engine/include/simsection.h)
     add_library(${name}_rest OBJECT ${W2_COMMON} ${E_SOURCES})
     target_compile_options(${name}_rest PRIVATE ${W2_WARN})
@@ -93,8 +114,21 @@ w2_engine(w2pc SOURCES ${W2_PC_UI} INCLUDES ${ROOT}/engine/pc)
 set(DESK_SOURCES src/desk.c src/import.c ${ROOT}/src/common/font6x8.c)
 
 function(w2_app target name main engine id)
-    add_executable(${target} MACOSX_BUNDLE WIN32 ${main} ${DESK_SOURCES}
-        $<TARGET_OBJECTS:${engine}_state> $<TARGET_OBJECTS:${engine}_rest>)
+    if(WIN32)
+        add_executable(${target} WIN32 ${main} ${DESK_SOURCES} win/w2sections.c $<TARGET_OBJECTS:${engine}_rest>)
+        add_dependencies(${target} ${engine}_state_w2)
+        # the state after the objects that use it; everything static: no DLLs beside the .exe
+        target_link_libraries(${target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/lib${engine}_state_w2.a)
+        target_link_options(${target} PRIVATE -static -static-libgcc)
+        set(W2_APP_NAME "${name}")
+        set(W2_ICO ${CMAKE_CURRENT_LIST_DIR}/win/frank-war2.ico)
+        set(W2_MANIFEST ${CMAKE_CURRENT_LIST_DIR}/win/frank-war2.manifest)
+        configure_file(win/frank-war2.rc.in ${CMAKE_CURRENT_BINARY_DIR}/${target}.rc @ONLY)
+        target_sources(${target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${target}.rc)
+    else()
+        add_executable(${target} MACOSX_BUNDLE ${main} ${DESK_SOURCES}
+            $<TARGET_OBJECTS:${engine}_state> $<TARGET_OBJECTS:${engine}_rest>)
+    endif()
     target_include_directories(${target} PRIVATE src ${ROOT}/src/common ${ROOT}/engine/include ${ROOT}/engine/host
         ${ROOT}/engine/pc)
     target_compile_definitions(${target} PRIVATE ${W2_FLAGS} W2_VERSION="${W2_VERSION}")
@@ -117,3 +151,23 @@ endfunction()
 
 w2_app(frank-war2-psx "FRANK War2 PSX" src/psx.c w2psx tech.rh1.frank-war2.psx)
 w2_app(frank-war2-pc "FRANK War2 PC" src/pc.c w2pc tech.rh1.frank-war2.pc)
+
+# ---- the developer's front end (engine/front/main.c) as a test: headless
+# flows with saves and loads (W2_FRONT_FLOW, W2_FRONT_INPUT, W2_FRONT_SAVE);
+# not in the packages ----
+if(WIN32)
+    add_executable(w2-front-test ${ROOT}/engine/front/main.c win/w2sections.c $<TARGET_OBJECTS:w2psx_rest>)
+    add_dependencies(w2-front-test w2psx_state_w2)
+    target_link_libraries(w2-front-test PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/libw2psx_state_w2.a)
+    target_link_options(w2-front-test PRIVATE -static -static-libgcc)
+    target_compile_options(w2-front-test PRIVATE -include ${CMAKE_CURRENT_LIST_DIR}/win/compat.h)
+else()
+    add_executable(w2-front-test ${ROOT}/engine/front/main.c $<TARGET_OBJECTS:w2psx_state> $<TARGET_OBJECTS:w2psx_rest>)
+endif()
+target_include_directories(w2-front-test PRIVATE ${ROOT}/engine/include ${ROOT}/engine/host)
+target_compile_definitions(w2-front-test PRIVATE ${W2_FLAGS})
+if(TARGET SDL2::SDL2main)
+    target_link_libraries(w2-front-test PRIVATE SDL2::SDL2main)
+endif()
+target_link_libraries(w2-front-test PRIVATE SDL2::SDL2-static)
+set_target_properties(w2-front-test PROPERTIES EXCLUDE_FROM_ALL ON)

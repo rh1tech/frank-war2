@@ -220,7 +220,27 @@ The window keeps the 4:3 picture whatever its size. The saved games are in
 the same folder (`save/` and `save/pc/`); they are not the board's (a saved
 game is the engine's memory, and the board's is 32-bit).
 
-## 8. Building from source
+## 8. On Windows
+
+The same two programs for Windows 10 and 11 (x64):
+`frank-war2_windows_<version>.zip` holds a `FRANK War2` folder with
+**FRANK War2 PSX.exe** and **FRANK War2 PC.exe**. Nothing to install: unzip
+the folder anywhere and start one.
+
+The first start works as on the Mac: drag your disc images (the `.cue`, with
+its `.bin` or `.img` beside it) onto the window, then press Enter. The files
+go to `%APPDATA%\rh1tech\FRANK War2`, once for both programs, with the same
+layout as the card's `/war2` folder; the saved games are there too.
+
+The programs are not signed, so Windows may show "Windows protected your PC"
+the first time: click **More info**, then **Run anyway**.
+
+| | |
+|---|---|
+| Fullscreen | Alt+Enter or F11 |
+| Quit | Alt+F4 |
+
+## 9. Building from source
 
 You need the Pico SDK 2.2, the Arm GNU toolchain 14, CMake, Ninja and
 Python 3.
@@ -242,4 +262,11 @@ with them):
 cmake -S desktop -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-desktop        # build-desktop/FRANK War2 PSX.app, FRANK War2 PC.app
 desktop/build_mac.sh               # universal, signed, the DMG in release/ (NOTARY_PROFILE: notarized)
+```
+
+The Windows programs are built on the Mac (or Linux) with MinGW-w64
+(`brew install mingw-w64`):
+
+```
+desktop/build_win.sh               # release/frank-war2_windows_<version>.zip
 ```

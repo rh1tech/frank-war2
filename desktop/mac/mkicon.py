@@ -5,7 +5,7 @@
 # Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>, https://rh1.tech
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The desktop apps' icon (desktop/mac/frank-war2.icns): "WAR II" in the Cinzel
+# The desktop apps' icon (desktop/mac/frank-war2.icns, desktop/win/frank-war2.ico): "WAR II" in the Cinzel
 # font (SIL Open Font License 1.1) on a dark tile with a gold rim. Drawn
 # from scratch: nothing of the game's art.
 #
@@ -81,6 +81,9 @@ def main():
                 big.resize((px, px), Image.LANCZOS).save(os.path.join(iconset, name))
         subprocess.run(["iconutil", "-c", "icns", iconset, "-o", os.path.join(here, "frank-war2.icns")], check=True)
     big.save(os.path.join(here, "frank-war2.png"))
+    # Windows: the same, square sizes in one .ico
+    big.save(os.path.join(here, "..", "win", "frank-war2.ico"),
+             sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
     print(os.path.join(here, "frank-war2.icns"))
 
 
