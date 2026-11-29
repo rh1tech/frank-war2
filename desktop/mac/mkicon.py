@@ -34,10 +34,15 @@ def glyph_mask(ttf, box):
     y = (box[1] + box[3]) / 2 - (t + b) / 2
     d.text((x, y), "W", font=f, fill=255)
     # centred by its weight, not its box: the W's right side has a spike that
-    # widens the box more than it adds to what the eye sees
+    # widens the box more than it adds to what the eye sees; and a little low,
+    # as type sets pointed shapes: its two points at the bottom read as less
+    # than the long line of serifs at the top
     a = np.asarray(m, dtype=np.float32)
     cx = (a.sum(axis=0) * np.arange(N)).sum() / a.sum()
-    return ImageChops.offset(m, int(round((box[0] + box[2]) / 2 - cx)), 0)
+    cy = (a.sum(axis=1) * np.arange(N)).sum() / a.sum()
+    dx = (box[0] + box[2]) / 2 - cx
+    dy = (box[1] + box[3]) / 2 - cy + N * 0.015
+    return ImageChops.offset(m, int(round(dx)), int(round(dy)))
 
 
 def metal(mask):
