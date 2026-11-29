@@ -1,20 +1,25 @@
 # FRANK War2
 
-**Warcraft II, written from scratch, played from your own discs**: on the
-FRANK microcontroller boards (RP2350), on the Mac and on Windows. One engine,
-the same game on all three; it contains no code of the original game and
-reads only the data files of your own copy.
+**A complete reimplementation of Warcraft II, written from scratch.** The
+whole game, rebuilt in plain C: the simulation and the AI, the campaigns, and
+both of the game's faces, the 1997 PlayStation *Dark Saga* and the DOS
+original. It contains not a line of the original game's code; it reads the
+data files of your own discs as they are and plays the game from them.
 
-It comes in two editions:
+One engine, two editions:
 
-- **PSX edition**: *Warcraft II: The Dark Saga* as the 1997 PlayStation game
-  plays and looks, from your PSX disc's files: its interface, briefings,
-  films, music and memory-card saves.
+- **PSX edition**: *Warcraft II: The Dark Saga* as the PlayStation game plays
+  and looks: its status bar and command pop-up, dialogs, front end,
+  briefings, statistics, finales and credits, its films and music, the
+  attract demo and the memory-card saves, all from your PSX disc's files.
 - **PC edition**: the same simulation and AI with the DOS game's look at
   640x480: its art, fonts, sounds, briefings with speech, menus and mouse
   interface, from your Warcraft II PC CD (Tides of Darkness and Beyond the
   Dark Portal). The unit and map data still come from the PSX disc's
   `MAINDAT.WAR`.
+
+The engine has no platform in it, so the same game runs on a microcontroller
+and on a computer:
 
 | Platform | Download ([Releases](https://github.com/rh1tech/frank-war2/releases)) | |
 |---|---|---|
@@ -49,11 +54,10 @@ doubled.
 > copy of the game.
 
 The game engine (`engine/`) is plain C with no platform in it: the
-simulation and AI, the PSX interface (status bar, command pop-up, dialogs,
-front end, briefings, statistics, finales, credits, saved games, films and
-the attract demo) and the PC interface, all drawn from the discs' own art. A
-board or a desktop program around it gives it a frame to show, its sound,
-input and files: the boards and the desktop programs run the same game code.
+simulation and AI, the PSX interface and the PC interface, all drawn from the
+discs' own art. A board or a desktop program around it gives it a frame to
+show, its sound, input and files: the boards and the desktop programs run the
+same game code.
 
 ## How it works
 
