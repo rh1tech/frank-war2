@@ -1,7 +1,8 @@
 # FRANK War2
 
-**A complete reimplementation of Warcraft II, written from scratch.** The
-whole game, rebuilt in plain C: the simulation and the AI, the campaigns, and
+**A complete reimplementation of Warcraft II, written from scratch, with the
+original game's AI.** The whole game, rebuilt in plain C: the simulation and
+the AI, the campaigns, and
 both of the game's faces, the 1997 PlayStation *Dark Saga* and the DOS
 original. It contains not a line of the original game's code; it reads the
 data files of your own discs as they are and plays the game from them.
