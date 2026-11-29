@@ -208,6 +208,10 @@ engine as on the board: `frank-war2_mac_<version>.dmg` holds two apps,
    are not needed afterwards. Dragging another image there later adds it.
 3. Press Enter to play.
 
+**File > Import Disc Image...** (Cmd+O) picks an image instead of dragging it,
+**File > Show Game Folder in Finder** opens the folder, and the app menu's
+**About** shows the version, the copyright and the project's page.
+
 On a Mac:
 
 | | |
@@ -222,10 +226,15 @@ game is the engine's memory, and the board's is 32-bit).
 
 ## 8. On Windows
 
-The same two programs for Windows 10 and 11 (x64):
-`frank-war2_windows_<version>.zip` holds a `FRANK War2` folder with
-**FRANK War2 PSX.exe** and **FRANK War2 PC.exe**. Nothing to install: unzip
-the folder anywhere and start one.
+The same two programs for Windows 10 and 11 (x64), **FRANK War2 PSX** and
+**FRANK War2 PC**, in two forms:
+
+- `frank-war2_windows_<version>_setup.exe`, the installer: it puts the
+  programs in Program Files with Start menu shortcuts (and desktop ones if
+  you like) and an entry in Apps & features to uninstall them. Uninstalling
+  keeps your game files and saved games.
+- `frank-war2_windows_<version>.zip`, the same programs to run from any
+  folder: unzip it and start one.
 
 The first start works as on the Mac: drag your disc images (the `.cue`, with
 its `.bin` or `.img` beside it) onto the window, then press Enter. The files
@@ -233,7 +242,8 @@ go to `%APPDATA%\rh1tech\FRANK War2`, once for both programs, with the same
 layout as the card's `/war2` folder; the saved games are there too.
 
 The programs are not signed, so Windows may show "Windows protected your PC"
-the first time: click **More info**, then **Run anyway**.
+the first time: click **More info**, then **Run anyway**. The window menu
+(its icon at the top left, or Alt+Space) has **About FRANK War2**.
 
 | | |
 |---|---|
@@ -268,5 +278,5 @@ The Windows programs are built on the Mac (or Linux) with MinGW-w64
 (`brew install mingw-w64`):
 
 ```
-desktop/build_win.sh               # release/frank-war2_windows_<version>.zip
+desktop/build_win.sh               # release/frank-war2_windows_<version>_setup.exe and .zip (NSIS: brew install nsis)
 ```

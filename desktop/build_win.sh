@@ -14,10 +14,10 @@
 #
 # The Windows release (x64, Windows 10 and 11), built on macOS or Linux with
 # MinGW-w64 (brew install mingw-w64): both programs, static (no DLLs beside
-# them), in a zip.
+# them): an installer (NSIS: brew install nsis) and a zip to run from any folder.
 #
 # Usage: desktop/build_win.sh
-# Output: release/frank-war2_windows_A_BB.zip
+# Output: release/frank-war2_windows_A_BB_setup.exe, release/frank-war2_windows_A_BB.zip
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -46,7 +46,8 @@ Warcraft II in two editions:
                        your Warcraft II PC CD (Beyond the Dark Portal, or Tides
                        of Darkness; the music comes from the Tides of Darkness CD)
 
-Unzip the folder anywhere. At the first start, drag your disc images (.cue
+Install with the setup program, or unzip this folder anywhere: the programs
+run from wherever they are. At the first start, drag your disc images (.cue
 with its .bin or .img) onto the window: the game's files are copied to
 %APPDATA%\rh1tech\FRANK War2 (once for both programs).
 
@@ -62,4 +63,7 @@ mkdir -p release
 ZIP=$PWD/release/frank-war2_windows_$VER.zip
 rm -f "$ZIP"
 (cd "$B/zip" && zip -qr -X "$ZIP" "FRANK War2")
-ls -la "$ZIP"
+SETUP=$PWD/release/frank-war2_windows_${VER}_setup.exe
+makensis -V2 -DVERSION="$DOTVER" -DMAJOR="$MAJOR" -DMINOR="$MINOR" -DSRC="$PWD/$STAGE" -DROOT="$PWD" \
+    -DOUT="$SETUP" desktop/win/installer.nsi
+ls -la "$ZIP" "$SETUP"

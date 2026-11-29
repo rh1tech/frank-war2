@@ -64,6 +64,7 @@ bool desk_open(const char *title, int w, int h) {
     if (!ren) return false;
     desk_set_size(w, h);
     SDL_ShowCursor(SDL_DISABLE); /* the game draws its own */
+    desk_platform_menu();
     return true;
 }
 
@@ -97,7 +98,7 @@ void desk_present(const void *pixels, int pitch, Uint32 format) {
     SDL_RenderPresent(ren);
 }
 
-static void toggle_fullscreen(void) {
+void desk_toggle_fullscreen(void) {
     bool full = SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN_DESKTOP;
     SDL_SetWindowFullscreen(win, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
 }
@@ -112,7 +113,7 @@ bool desk_events(void (*on_event)(const SDL_Event *e, void *user), void *user) {
             SDL_Keymod m = e.key.keysym.mod;
             if (k == SDLK_F11 || ((m & KMOD_GUI) && k == SDLK_f) ||
                 ((m & (KMOD_GUI | KMOD_ALT)) && (k == SDLK_RETURN || k == SDLK_KP_ENTER))) {
-                toggle_fullscreen();
+                desk_toggle_fullscreen();
                 continue;
             }
 #ifndef __APPLE__
@@ -145,6 +146,17 @@ uint32_t desk_clock_us(void) {
 
 static char home[1024];
 
+/* Windows: one kind of separator in a path, its backslash (elsewhere a
+ * backslash is a letter of a name) */
+static void native_separators(char *p) {
+#ifdef _WIN32
+    for (; *p; p++)
+        if (*p == '/') *p = '\\';
+#else
+    (void)p;
+#endif
+}
+
 const char *desk_home(void) {
     if (!home[0] && getenv("FRANK_WAR2_HOME")) { /* another folder (tests, a portable copy) */
         const char *h = getenv("FRANK_WAR2_HOME");
@@ -160,11 +172,13 @@ const char *desk_home(void) {
             snprintf(home, sizeof home, "./");
         }
     }
+    native_separators(home);
     return home;
 }
 
 const char *desk_path(char *out, size_t n, const char *rel) {
     snprintf(out, n, "%s%s", desk_home(), rel);
+    native_separators(out);
     return out;
 }
 

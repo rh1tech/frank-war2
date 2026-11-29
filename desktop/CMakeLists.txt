@@ -31,7 +31,11 @@ if(APPLE)
     endif()
 endif()
 
-project(frank-war2-desktop C)
+if(APPLE)
+    project(frank-war2-desktop C OBJC)
+else()
+    project(frank-war2-desktop C)
+endif()
 if(WIN32)
     enable_language(RC)
 endif()
@@ -115,7 +119,7 @@ set(DESK_SOURCES src/desk.c src/import.c ${ROOT}/src/common/font6x8.c)
 
 function(w2_app target name main engine id)
     if(WIN32)
-        add_executable(${target} WIN32 ${main} ${DESK_SOURCES} win/w2sections.c $<TARGET_OBJECTS:${engine}_rest>)
+        add_executable(${target} WIN32 ${main} ${DESK_SOURCES} win/w2sections.c win/about.c $<TARGET_OBJECTS:${engine}_rest>)
         add_dependencies(${target} ${engine}_state_w2)
         # the state after the objects that use it; everything static: no DLLs beside the .exe
         target_link_libraries(${target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/lib${engine}_state_w2.a)
@@ -126,8 +130,10 @@ function(w2_app target name main engine id)
         configure_file(win/frank-war2.rc.in ${CMAKE_CURRENT_BINARY_DIR}/${target}.rc @ONLY)
         target_sources(${target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${target}.rc)
     else()
-        add_executable(${target} MACOSX_BUNDLE ${main} ${DESK_SOURCES}
+        add_executable(${target} MACOSX_BUNDLE ${main} ${DESK_SOURCES} mac/menu.m
             $<TARGET_OBJECTS:${engine}_state> $<TARGET_OBJECTS:${engine}_rest>)
+        set_source_files_properties(mac/menu.m PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+        target_link_libraries(${target} PRIVATE "-framework Cocoa")
     endif()
     target_include_directories(${target} PRIVATE src ${ROOT}/src/common ${ROOT}/engine/include ${ROOT}/engine/host
         ${ROOT}/engine/pc)

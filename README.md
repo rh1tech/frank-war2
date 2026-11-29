@@ -65,7 +65,7 @@ PSX's 320x240, shown line-doubled at 640x480@60.
 | `src/engine_rp2350/` | The board: HDMI scan-out of the 320x240 frame (the PC edition: 640x480 through its palette, the cursor laid over), the audio mix (HDMI, or frank-sdk's analog output), music streamed from the card, keyboard and mouse, files on FatFs, the engine's state in PSRAM (frank-sdk's linker script, patched in `CMakeLists.txt`). |
 | `src/rp2350/`, `src/common/` | The firmware's own screens (welcome, errors), the file transfer over the USB CDC console, fonts. |
 | `frank-sdk/` | The submodule: clocks, PSRAM, heap, console, reboot and hang recovery, HDMI (`psx_video`), audio, microSD, USB/PS/2 input, the board files. |
-| `desktop/` | The Mac and Windows programs (SDL2): the window, the 60 Hz clock, the import of the disc images (`import.c`, the tools' work in C), the packaging (`build_mac.sh`, `build_win.sh`, cross-built with MinGW-w64). |
+| `desktop/` | The Mac and Windows programs (SDL2): the window, the 60 Hz clock, the import of the disc images (`import.c`, the tools' work in C), the Mac menu bar and About box, the packaging (`build_mac.sh`; `build_win.sh`: cross-built with MinGW-w64, an NSIS installer and a zip). |
 | `tools/` | Disc extraction, music ripping, the bench scripts (flashing, console, HDMI capture). |
 
 ## Building and flashing
@@ -132,4 +132,6 @@ third-party code under its own licences (listed there).
   frank-castle); tools from the other FRANK ports (frank-diablo, frank-war1).
 - The PC edition's welcome-screen title is drawn from the **Cinzel** font by
   Natanael Gama (SIL Open Font License 1.1), by `tools/mktitle.py`.
+- The desktop programs' icon is a letter of the **New Rocker** font by
+  Impallari Type (SIL Open Font License 1.1), by `desktop/mac/mkicon.py`.
 - **FatFs** by ChaN, **TinyUSB**, and the **Raspberry Pi Pico SDK**.

@@ -40,6 +40,12 @@ void desk_set_size(int w, int h);
 /* one picture: `pixels` w x h in `format`, `pitch` bytes a row */
 void desk_present(const void *pixels, int pitch, Uint32 format);
 
+void desk_toggle_fullscreen(void);
+/* true while the import screen is up (the Mac's File > Import Disc Image...) */
+bool desk_importing(void);
+/* the platform's menus: the Mac's menu bar, Windows' About in the window menu */
+void desk_platform_menu(void);
+
 /* the events a frame's game step sees. Returns false on quit. The desktop's
  * own keys (fullscreen: Cmd+F, Cmd+Enter, Alt+Enter, F11) are taken here;
  * every other event goes to `on_event`. */

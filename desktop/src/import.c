@@ -550,12 +550,14 @@ static void draw(desk_edition ed) {
         if (ready) centre(y + 74, 2, "Press Enter to play.", C_HI);
     }
     SDL_UnlockMutex(prog.lock);
-    desk_text(&screen[0][0][0], 16, H - 44, 1, "Your files go to:", C_DIM);
     char p[1200];
-    snprintf(p, sizeof p, "%s", desk_home());
-    if (strlen(p) > 102) memmove(p + 3, p + strlen(p) - 99, 100), memcpy(p, "...", 3);
-    desk_text(&screen[0][0][0], 16, H - 32, 1, p, C_TEXT);
-    desk_text(&screen[0][0][0], 16, H - 16, 1, "No game data comes with FRANK War2: the files are read from your own discs.", C_DIM);
+    snprintf(p, sizeof p, "Your files go to: %s", desk_home());
+    if (strlen(p) > 102) memmove(p + 21, p + strlen(p) - 81, 82), memcpy(p + 18, "...", 3);
+    desk_text(&screen[0][0][0], 16, H - 66, 1, p, C_DIM);
+    fill(16, H - 52, W - 32, 1, 0x30304Au);
+    centre(H - 44, 1, "FRANK War2 " W2_VERSION "  (c) 2026 Mikhail Matveev, rh1.tech  -  github.com/rh1tech/frank-war2", C_TEXT);
+    centre(H - 31, 1, "Free software under the GNU GPL 3.0. Warcraft II (c) 1995-1997 Blizzard Entertainment.", C_DIM);
+    centre(H - 18, 1, "An unofficial fan project, not affiliated with Blizzard. No game data is included.", C_DIM);
 }
 
 typedef struct {
@@ -572,7 +574,9 @@ static void on_event(const SDL_Event *e, void *user) {
     }
 }
 
-static bool queued;
+static bool queued, importing;
+
+bool desk_importing(void) { return importing && !prog.busy; }
 
 void desk_import_file(const char *path) {
     snprintf(dropped, sizeof dropped, "%s", path);
@@ -586,6 +590,7 @@ bool desk_import_screen(desk_edition ed) {
     desk_set_size(W, H);
     SDL_ShowCursor(SDL_ENABLE);
     SDL_EventState(SDL_DROPFILE, SDL_ENABLE);
+    importing = true;
     bool play = false;
     for (;;) {
         screen_input in = {false, queued};
@@ -603,6 +608,7 @@ bool desk_import_screen(desk_edition ed) {
         draw(ed);
         desk_present(screen, W * 3, SDL_PIXELFORMAT_RGB24);
     }
+    importing = false;
     prog.cancel = true; /* closed during an import: it stops at its next sector */
     while (prog.busy) SDL_Delay(10);
     prog.cancel = false;
