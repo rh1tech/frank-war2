@@ -24,6 +24,20 @@ One engine, two editions:
   and Beyond the Dark Portal). The unit and map data still come from the PSX
   disc's MAINDAT.WAR.
 
+| PSX edition | |
+|---|---|
+| ![The PSX main menu](screenshots/psx_menu.png) | ![A PSX briefing](screenshots/psx_briefing.png) |
+| ![The first Human mission](screenshots/psx_mission.png) | ![A human town in a custom game](screenshots/psx_battle.png) |
+
+| PC edition | |
+|---|---|
+| ![The PC title screen](screenshots/pc_title.png) | ![A PC briefing](screenshots/pc_briefing.png) |
+| ![A human town in a custom game](screenshots/pc_humans.png) | ![An orc horde in a custom game](screenshots/pc_orcs.png) |
+
+The frames are the engine's own, drawn by its Mac front end (`tools/front.sh`,
+`tools/pcfront.sh`), which runs the same code as the board; the PSX edition's
+320x240 frame is shown doubled, as on the board's HDMI.
+
 > **Disclaimer.** This is an unofficial fan project. It is not affiliated
 > with, endorsed by or connected to Blizzard Entertainment or Activision
 > Blizzard in any way. Warcraft is a trademark or registered trademark of
