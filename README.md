@@ -1,32 +1,31 @@
 # FRANK War2
 
-**Warcraft II on the RP2350**, for the FRANK boards (RP2350B, 8 MB PSRAM).
-It has HDMI picture and sound (or the board's analog output), USB or PS/2
-keyboard and mouse, and reads the game's own files from the microSD card. The
-project ID is `frank-war2`. It is built on
-[frank-sdk](https://github.com/rh1tech/frank-sdk) (the platform and drivers),
-for every frank-sdk board with HDMI over HSTX: FRANK M2 (and FRANK, PGA,
-MegaFRANK, miniFRANK), FRANK Next rev A and B, FRANK Z0, FRANK Nano, Olimex
-PICO-PC, UKTailwind Pico Computer 3, Olimex RP2350pc and Adafruit Fruit Jam.
+**Warcraft II, written from scratch, played from your own discs**: on the
+FRANK microcontroller boards (RP2350), on the Mac and on Windows. One engine,
+the same game on all three; it contains no code of the original game and
+reads only the data files of your own copy.
 
-**To play: [INSTALL.md](INSTALL.md)**: which firmware file to take, how to
-flash it, which files from your discs go on the microSD card, and the
-controls.
+It comes in two editions:
 
-It also runs on the Mac and on Windows: two programs (PSX and PC editions)
-that take your disc images dragged onto their window
-([Mac](INSTALL.md#7-on-a-mac), [Windows](INSTALL.md#8-on-windows)).
+- **PSX edition**: *Warcraft II: The Dark Saga* as the 1997 PlayStation game
+  plays and looks, from your PSX disc's files: its interface, briefings,
+  films, music and memory-card saves.
+- **PC edition**: the same simulation and AI with the DOS game's look at
+  640x480: its art, fonts, sounds, briefings with speech, menus and mouse
+  interface, from your Warcraft II PC CD (Tides of Darkness and Beyond the
+  Dark Portal). The unit and map data still come from the PSX disc's
+  `MAINDAT.WAR`.
 
-One engine, two editions:
+| Platform | Download ([Releases](https://github.com/rh1tech/frank-war2/releases)) | |
+|---|---|---|
+| **FRANK boards**: RP2350B with 8 MB of PSRAM and HDMI: FRANK M2 (FRANK, PGA, MegaFRANK, miniFRANK), FRANK Next, FRANK Z0, FRANK Nano, Olimex PICO-PC and RP2350pc, UKTailwind Pico Computer 3, Adafruit Fruit Jam | `frank-war2_<board>_psx_<version>.uf2`, `frank-war2_<board>_pc_<version>.uf2` | HDMI picture and sound (or the board's analog output), USB or PS/2 keyboard and mouse, the game's files on the microSD card |
+| **macOS** 11 or later, Apple silicon and Intel | `frank-war2_mac_<version>.dmg`: FRANK War2 PSX and FRANK War2 PC, signed and notarized | your disc images dragged onto the window |
+| **Windows** 10 and 11, x64 | `frank-war2_windows_<version>_setup.exe` (installer) or `.zip` | your disc images dragged onto the window |
 
-- **PSX edition** (`frank-war2_<board>_psx_<version>.uf2`): *Warcraft II:
-  The Dark Saga* as the 1997 PlayStation game plays and looks, from your PSX
-  disc's files.
-- **PC edition** (`frank-war2_<board>_pc_<version>.uf2`): the same simulation and AI with the DOS
-  game's look at 640x480: its art, fonts, sounds, briefings with speech,
-  menus and mouse interface, from your Warcraft II PC CD (Tides of Darkness
-  and Beyond the Dark Portal). The unit and map data still come from the PSX
-  disc's MAINDAT.WAR.
+**To play: [INSTALL.md](INSTALL.md)**: which file to take, which files from
+your discs the game needs and how to get them, and the controls
+([the boards](INSTALL.md#2-pick-the-firmware-file), [Mac](INSTALL.md#7-on-a-mac),
+[Windows](INSTALL.md#8-on-windows)).
 
 | PSX edition | |
 |---|---|
@@ -38,9 +37,10 @@ One engine, two editions:
 | ![The PC title screen](screenshots/pc_title.png) | ![A PC briefing](screenshots/pc_briefing.png) |
 | ![A human town in a custom game](screenshots/pc_humans.png) | ![An orc horde in a custom game](screenshots/pc_orcs.png) |
 
-The frames are the engine's own, drawn by its Mac front end (`tools/front.sh`,
-`tools/pcfront.sh`), which runs the same code as the board; the PSX edition's
-320x240 frame is shown doubled, as on the board's HDMI.
+The frames are the engine's own (drawn by its developer front ends,
+`tools/front.sh` and `tools/pcfront.sh`): the same on a board's HDMI and in
+the desktop programs' window. The PSX edition's 320x240 frame is shown
+doubled.
 
 > **Disclaimer.** This is an unofficial fan project. It is not affiliated
 > with, endorsed by or connected to Blizzard Entertainment or Activision
@@ -48,19 +48,19 @@ The frames are the engine's own, drawn by its Mac front end (`tools/front.sh`,
 > Blizzard Entertainment, Inc. No game data is included: you need your own
 > copy of the game.
 
-The code is written from scratch: it contains no code of the original game,
-and it uses only the data files from your own discs. The game engine
-(`engine/`) has the simulation and the PSX interface (status bar, command
-pop-up, dialogs, front end, briefings, statistics, finales, credits, saved
-games, films and the attract demo), all drawn from the disc's art at the
-PSX's 320x240, shown line-doubled at 640x480@60.
+The game engine (`engine/`) is plain C with no platform in it: the
+simulation and AI, the PSX interface (status bar, command pop-up, dialogs,
+front end, briefings, statistics, finales, credits, saved games, films and
+the attract demo) and the PC interface, all drawn from the discs' own art. A
+board or a desktop program around it gives it a frame to show, its sound,
+input and files: the boards and the desktop programs run the same game code.
 
 ## How it works
 
 | Layer | What it is |
 |---|---|
 | `engine/sim`, `engine/data` | The simulation and its data tables, and the reader for the disc's archives. |
-| `engine/ui` | The PSX interface and the game flow; `engine/host` reads the disc's archives; `engine/front` is the Mac/PC front end (SDL2). |
+| `engine/ui` | The PSX interface and the game flow; `engine/host` reads the disc's archives; `engine/front` is the developer's front end (SDL2: headless pictures, tests). |
 | `engine/pc`, `engine/common` | The PC edition's interface (the DOS CD's archives, 640x480 8-bit drawing, map view, panels, menus, briefings), and the logic both interfaces share (command cards, sounds, music, saves). |
 | `src/engine_rp2350/` | The board: HDMI scan-out of the 320x240 frame (the PC edition: 640x480 through its palette, the cursor laid over), the audio mix (HDMI, or frank-sdk's analog output), music streamed from the card, keyboard and mouse, files on FatFs, the engine's state in PSRAM (frank-sdk's linker script, patched in `CMakeLists.txt`). |
 | `src/rp2350/`, `src/common/` | The firmware's own screens (welcome, errors), the file transfer over the USB CDC console, fonts. |
@@ -68,7 +68,9 @@ PSX's 320x240, shown line-doubled at 640x480@60.
 | `desktop/` | The Mac and Windows programs (SDL2): the window, the 60 Hz clock, the import of the disc images (`import.c`, the tools' work in C), the Mac menu bar and About box, the packaging (`build_mac.sh`; `build_win.sh`: cross-built with MinGW-w64, an NSIS installer and a zip). |
 | `tools/` | Disc extraction, music ripping, the bench scripts (flashing, console, HDMI capture). |
 
-## Building and flashing
+## Building
+
+### The firmware
 
 You need the Pico SDK 2.2, the Arm GNU toolchain 14, CMake, Ninja, Python 3
 (numpy, Pillow, pyserial) and ffmpeg.
@@ -93,6 +95,15 @@ Supported boards and what each has: [INSTALL.md](INSTALL.md#2-pick-the-firmware-
 Boards with PIO HDMI only (M1, the Waveshare RP2350-PiZero) are not targets:
 both editions send 16-bit lines, and PIO HDMI takes 8-bit palette pixels
 (at 640x480, 16 colours).
+
+### The desktop programs
+
+CMake and Ninja; SDL2 is fetched and built with them.
+
+    cmake -S desktop -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-desktop           # the Mac apps (or the programs of the system it runs on)
+    desktop/build_mac.sh                  # universal, signed, the DMG (NOTARY_PROFILE: notarized)
+    desktop/build_win.sh                  # Windows from the Mac: MinGW-w64 and NSIS (brew install mingw-w64 nsis)
 
 ## Development
 
@@ -134,4 +145,5 @@ third-party code under its own licences (listed there).
   Natanael Gama (SIL Open Font License 1.1), by `tools/mktitle.py`.
 - The desktop programs' icon is a letter of the **New Rocker** font by
   Impallari Type (SIL Open Font License 1.1), by `desktop/mac/mkicon.py`.
-- **FatFs** by ChaN, **TinyUSB**, and the **Raspberry Pi Pico SDK**.
+- **SDL 2** (the desktop programs), **FatFs** by ChaN, **TinyUSB**, and the
+  **Raspberry Pi Pico SDK**.

@@ -1,15 +1,20 @@
 # Installing and running FRANK War2
 
-This guide covers everything a player needs: which firmware file to take,
-how to put it on the board, which game files go on the microSD card, how to
-get them off your own discs, and how to play.
+This guide covers everything a player needs: which file to take, which game
+files it needs from your own discs and how to get them, and how to play.
+
+- **On a FRANK board**: sections 1 to 6 (the firmware, the microSD card).
+- **On a Mac**: [section 7](#7-on-a-mac).
+- **On Windows**: [section 8](#8-on-windows).
+
+The controls (section 6) are the same everywhere.
 
 No game data comes with FRANK War2. You need your own copy of the game:
 
-| Edition | Firmware | You need |
+| Edition | Files | You need |
 |---|---|---|
-| **PSX** | `frank-war2_<board>_psx_<version>.uf2` | *Warcraft II: The Dark Saga* for the PlayStation (USA, SLUS-00480) |
-| **PC** | `frank-war2_<board>_pc_<version>.uf2` | the same PSX disc **and** the *Warcraft II* PC CD (Tides of Darkness, or Beyond the Dark Portal) |
+| **PSX** | `frank-war2_<board>_psx_<version>.uf2`; FRANK War2 PSX on the Mac and Windows | *Warcraft II: The Dark Saga* for the PlayStation (USA, SLUS-00480) |
+| **PC** | `frank-war2_<board>_pc_<version>.uf2`; FRANK War2 PC on the Mac and Windows | the same PSX disc **and** the *Warcraft II* PC CD (Tides of Darkness, or Beyond the Dark Portal) |
 
 The PC edition plays the same simulation as the PSX edition, so it still
 reads the unit and map data from the PSX disc's `MAINDAT.WAR`; everything you
