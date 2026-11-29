@@ -23,7 +23,7 @@ and on a computer:
 
 | Platform | Download ([Releases](https://github.com/rh1tech/frank-war2/releases)) | |
 |---|---|---|
-| **FRANK boards**: RP2350B with 8 MB of PSRAM and HDMI: FRANK M2 (FRANK, PGA, MegaFRANK, miniFRANK), FRANK Next, FRANK Z0, FRANK Nano, Olimex PICO-PC and RP2350pc, UKTailwind Pico Computer 3, Adafruit Fruit Jam | `frank-war2_<board>_psx_<version>.uf2`, `frank-war2_<board>_pc_<version>.uf2` | HDMI picture and sound (or the board's analog output), USB or PS/2 keyboard and mouse, the game's files on the microSD card |
+| **RP2350 boards** with 8 MB of PSRAM and HDMI: the FRANK boards (FRANK M2 and its pinout: FRANK, PGA, MegaFRANK, miniFRANK; FRANK Next, Z0, Nano), Olimex PICO-PC and RP2350pc, UKTailwind Pico Computer 3, Adafruit Fruit Jam | `frank-war2_<board>_psx_<version>.uf2`, `frank-war2_<board>_pc_<version>.uf2` | HDMI picture and sound (or the board's analog output), USB or PS/2 keyboard and mouse, the game's files on the microSD card |
 | **macOS** 11 or later, Apple silicon and Intel | `frank-war2_mac_<version>.dmg`: FRANK War2 PSX and FRANK War2 PC, signed and notarized | your disc images dragged onto the window |
 | **Windows** 10 and 11, x64 | `frank-war2_windows_<version>_setup.exe` (installer) or `.zip` | your disc images dragged onto the window |
 

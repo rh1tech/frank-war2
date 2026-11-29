@@ -3,7 +3,8 @@
 This guide covers everything a player needs: which file to take, which game
 files it needs from your own discs and how to get them, and how to play.
 
-- **On a FRANK board**: sections 1 to 6 (the firmware, the microSD card).
+- **On an RP2350 board** (FRANK, Olimex, UKTailwind, Adafruit Fruit Jam):
+  sections 1 to 6 (the firmware, the microSD card).
 - **On a Mac**: [section 7](#7-on-a-mac).
 - **On Windows**: [section 8](#8-on-windows).
 
