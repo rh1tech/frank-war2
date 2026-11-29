@@ -14,7 +14,7 @@
 #
 # rip the music from the Warcraft II CD image (BIN/IMG + CUE,
 # Red Book audio tracks after the data track) into IMA-ADPCM WAV files the
-# firmware streams from the SD card (src/war2port/w2_music.c).
+# firmware streams from the SD card (src/engine_rp2350/music.c).
 #
 #   tools/rip_music.py CUE OUTDIR [--rate 22050]
 #
