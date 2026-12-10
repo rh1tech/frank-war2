@@ -56,6 +56,20 @@ if(W2_RELEASE AND FRANK_BOARD MATCHES "^(M2|PC|NA|NB|TW|OL)$")
 endif()
 
 include(${FRANK_SDK_PATH}/cmake/board.cmake)
+
+# -DW2_MHZ=252|504 runs this clock instead of the board file's (the release
+# images come at both): every source gets it, frank-sdk's included
+set(W2_MHZ "" CACHE STRING "clk_sys in MHz (252 or 504) instead of the board file's")
+if(W2_MHZ)
+    if(W2_MHZ GREATER_EQUAL 504)
+        set(_vreg VREG_VOLTAGE_1_65)
+    elseif(W2_MHZ GREATER_EQUAL 378)
+        set(_vreg VREG_VOLTAGE_1_50)
+    else()
+        set(_vreg VREG_VOLTAGE_1_10)
+    endif()
+    add_compile_definitions(FRANK_CPU_MHZ=${W2_MHZ} FRANK_VREG=${_vreg})
+endif()
 include(${FRANK_SDK_DIR}/pico_sdk_import.cmake)
 
 project(frank-war2 C CXX ASM)

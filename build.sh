@@ -22,7 +22,7 @@
 #            port, the keyboard and mouse on PIO-USB.
 #   -clean   start the build directory over
 # Clocks are the board file's (frank-sdk boards/<board>.yaml; M2: CPU 504 MHz,
-# PSRAM 168 MHz, flash 126 MHz); -DFRANK_CPU_MHZ=... etc. override.
+# PSRAM 168 MHz, flash 126 MHz); -DW2_MHZ=252 (or 504) another clock.
 # Output: build-<board>[-release]/<board>_frank-war2.uf2 and <board>_frank-war2-pc.uf2
 # FRANK_SDK may point at another frank-sdk checkout (default: ./frank-sdk).
 set -euo pipefail
