@@ -102,6 +102,20 @@ static void console(void) {
     frank_crumb_tick();
 }
 
+/* The sound: the board's DAC (the picture plain DVI, which every monitor
+ * shows), or HDMI when /war2/frank.cfg says "output=hdmi" (the PC edition's
+ * F12 writes it) */
+static void sound_output(void) {
+    FILE *f = fopen("/war2/frank.cfg", "r");
+    if (!f) return;
+    char line[80];
+    bool hdmi = false;
+    while (fgets(line, sizeof line, f))
+        if (!strncmp(line, "output=", 7)) hdmi = !strncmp(line + 7, "hdmi", 4);
+    fclose(f);
+    if (hdmi) board_audio_set(true, 10, true, true);
+}
+
 static bool any_key(void) {
     console();
     frank_input_poll();
@@ -159,6 +173,7 @@ int main(void) {
     board_audio_init();
     wait_until(sd_ok, "NO SD CARD", "Insert a microSD card with the Warcraft II data in /war2.");
     wait_until(have_data, "NO GAME DATA", "Copy the PSX disc's MAINDAT.WAR and STRAMER.WAR to /war2/disc.");
+    sound_output();
     setenv("W2_DATA", DATA_DIR, 1);
     setenv("W2_MUSIC", "/war2/music", 1);
     setenv("W2_SAVES", "/war2/save", 1); /* the memory cards */
@@ -177,6 +192,7 @@ int main(void) {
         frank_crumb(1, 0); /* the game's frame loop */
         console();
         frank_input_poll();
+        board_audio_dvi_check(); /* DEL at power-on: the sound to the DAC */
         if (released) continue;
         board_input(&in);
         if (!w2_flow_frame(&in)) frank_reboot_clean(false); /* Quit */

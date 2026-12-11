@@ -26,6 +26,7 @@
 #include "hardware/sync.h"
 #include "pico/stdlib.h"
 #include "frank/audio.h"
+#include "frank/video.h"
 #include "hstx_data_island_queue.h"
 
 #include "board.h"
@@ -47,6 +48,9 @@ static int volume_10 = 10, effects_on = 1, music_on = 1;
 /* the output (HDMI or the I2S DAC), the volume 0..10 and what is heard (the settings window) */
 void board_audio_set(bool hdmi, int volume, bool effects, bool music) {
     use_i2s = !hdmi, volume_10 = volume < 0 ? 0 : volume > 10 ? 10 : volume, effects_on = effects, music_on = music;
+    /* the HDMI link only while the sound goes to it, else plain DVI, which
+     * every monitor shows (frank-sdk; DEL at power-on keeps it DVI) */
+    frank_video_set_dvi(use_i2s && analog_ok);
 }
 volatile uint32_t board_audio_underruns, board_audio_taken;
 uint32_t board_music_us; /* the music's decoding time, summed ("perf") */
@@ -75,6 +79,25 @@ void board_audio_init(void) {
     analog_ok = out >= 0;
     printf("audio: HDMI%s%s at %d Hz\n", analog_ok ? ", " : "", analog_ok ? frank_audio_name() : "", RATE);
     hstx_di_queue_set_audio_source(hdmi_source);
+    /* the board's DAC by default (the PC edition's settings may say HDMI),
+     * the picture plain DVI with it */
+    use_i2s = analog_ok;
+    frank_video_set_dvi(use_i2s);
+}
+
+bool board_audio_has_analog(void) { return analog_ok; }
+
+/* DEL held at power-on (frank-sdk: plain DVI this boot, no HDMI sound): the
+ * sound to the board's DAC. True when it moved off HDMI (the PC edition
+ * saves its setting) */
+bool board_audio_dvi_check(void) {
+    static bool done;
+    if (done || !frank_video_dvi_forced()) return false;
+    done = true;
+    if (use_i2s || !analog_ok) return false;
+    use_i2s = true;
+    printf("audio: DEL at power-on: %s\n", frank_audio_name());
+    return true;
 }
 
 void board_audio_fill(void) {

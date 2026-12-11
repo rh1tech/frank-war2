@@ -23,8 +23,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-pc_settings_t pc_settings = {1, 10, 1, 1, 5};
-static const pc_settings_t defaults = {1, 10, 1, 1, 5};
+/* the I2S DAC by default: with the sound off HDMI the picture is plain DVI,
+ * which every monitor shows (a board without a DAC plays on HDMI anyway) */
+pc_settings_t pc_settings = {0, 10, 1, 1, 5};
+static const pc_settings_t defaults = {0, 10, 1, 1, 5};
 void (*pc_settings_apply)(void);
 void (*pc_restart)(void);
 int pc_settings_no_output;
@@ -64,6 +66,8 @@ static void save(void) {
             pc_settings.mouse);
     fclose(f);
 }
+
+void pc_settings_save(void) { save(); }
 
 /* ---- the window ---- */
 

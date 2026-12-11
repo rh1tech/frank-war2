@@ -40,6 +40,8 @@ void board_input_script(const char *script);
 
 /* audio.c */
 void board_audio_init(void);
+bool board_audio_has_analog(void); /* the board's DAC (or codec) plays */
+bool board_audio_dvi_check(void);   /* the input poll: after DEL at power-on (DVI), the sound to the DAC */
 void board_audio_fill(void);
 void board_audio_set(bool hdmi, int volume, bool effects, bool music);
 

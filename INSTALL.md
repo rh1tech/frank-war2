@@ -27,7 +27,13 @@ see and hear comes from the PC CD.
 - A **microSD card**, FAT32 or exFAT. 1 GB holds both editions with
   everything (the whole PSX disc is 564 MB, the PC CD's files 65 MB, the CD
   music 52 MB); without the films and music 128 MB is enough.
-- An **HDMI display**. The picture is 640x480 at 60 Hz with sound over HDMI.
+- An **HDMI or DVI display**. The picture is 640x480 at 60 Hz, plain DVI,
+  which every monitor shows, with the sound on the board's DAC or codec (a
+  board without one: on HDMI). The PC edition's F12 puts the sound on HDMI
+  (the HDMI link with it); both editions follow that setting
+  (`/war2/frank.cfg`, `output=hdmi`). Del held at power-on brings plain DVI
+  back for that boot, for a monitor that shows nothing, and the PC edition
+  saves the sound back on the DAC.
 - A **USB keyboard and mouse** (through a USB hub on boards with one USB
   port), or a PS/2 keyboard and mouse on boards with PS/2 ports. Both
   editions need the mouse: it is the pointer.
@@ -41,15 +47,15 @@ board's ID:
 
 | Board | ID | Keyboard and mouse | Sound |
 |---|---|---|---|
-| FRANK M2, and the boards with its pinout: FRANK, FRANK PGA, MegaFRANK, miniFRANK, Murmulator 2 | `m2` | USB, PS/2 | HDMI; I2S DAC or PWM (PC edition) |
-| FRANK Next rev A (1.xx) | `na` | USB (hub) | HDMI; TLV320 codec (PC edition) |
-| FRANK Next rev B (2.xx) | `nb` | USB (hub) | HDMI; TLV320 codec (PC edition) |
-| FRANK Z0 | `fz` | USB on the J7 socket (PIO-USB) | HDMI; TLV320 codec or a PCM5122 HAT (PC edition) |
+| FRANK M2, and the boards with its pinout: FRANK, FRANK PGA, MegaFRANK, miniFRANK, Murmulator 2 | `m2` | USB, PS/2 | I2S DAC or PWM; HDMI |
+| FRANK Next rev A (1.xx) | `na` | USB (hub) | TLV320 codec; HDMI |
+| FRANK Next rev B (2.xx) | `nb` | USB (hub) | TLV320 codec; HDMI |
+| FRANK Z0 | `fz` | USB on the J7 socket (PIO-USB) | TLV320 codec or a PCM5122 HAT; HDMI |
 | FRANK Nano | `fn` | USB on the PIO-USB socket | HDMI |
-| Olimex PICO-PC with a Pico 2 | `pc` | USB, PS/2 | HDMI; PWM (PC edition) |
-| UKTailwind Pico Computer 3 | `tw` | USB (hub), PS/2 on the I/O header | HDMI; PCM5102A DAC (PC edition) |
-| Olimex RP2350pc | `ol` | USB (hub) | HDMI; ES8311 codec (PC edition) |
-| Adafruit Fruit Jam | `af` | USB on the USB-A host socket (PIO-USB) | HDMI; TLV320 codec (PC edition) |
+| Olimex PICO-PC with a Pico 2 | `pc` | USB, PS/2 | PWM; HDMI |
+| UKTailwind Pico Computer 3 | `tw` | USB (hub), PS/2 on the I/O header | PCM5102A DAC; HDMI |
+| Olimex RP2350pc | `ol` | USB (hub) | ES8311 codec; HDMI |
+| Adafruit Fruit Jam | `af` | USB on the USB-A host socket (PIO-USB) | TLV320 codec; HDMI |
 
 Boards with HDMI through PIO only (Murmulator 1.x, Waveshare RP2350-PiZero)
 cannot run FRANK War2: the game sends 16-bit colour lines, which PIO HDMI does

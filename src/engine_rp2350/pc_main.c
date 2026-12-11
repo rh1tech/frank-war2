@@ -269,6 +269,11 @@ int main(void) {
         frank_crumb(1, 0); /* the game's frame loop */
         console();
         frank_input_poll();
+        if (board_audio_dvi_check() && pc_settings.output) { /* DEL at power-on: the sound off HDMI, saved */
+            pc_settings.output = 0;
+            settings_apply();
+            pc_settings_save();
+        }
         if (released) continue;
         if (rec_done) rec_write();
         board_pc_input(&in);

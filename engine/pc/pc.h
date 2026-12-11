@@ -155,6 +155,7 @@ extern void (*pc_settings_apply)(void); /* the platform takes them up (optional)
 extern void (*pc_restart)(void);        /* the platform's restart (optional: without it, no Restart button) */
 extern int pc_settings_no_output;      /* the platform has one sound output: no choice shown */
 void pc_settings_load(void);            /* $W2_CONFIG (/war2/frank.cfg) */
+void pc_settings_save(void);            /* there, now (DEL at power-on: the sound off HDMI) */
 
 /* ---- sounds (sounds.c) ---- */
 
