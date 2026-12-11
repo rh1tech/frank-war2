@@ -76,7 +76,10 @@ static void __not_in_flash_func(hdmi_source)(uint32_t frames[4]) {
 
 void board_audio_init(void) {
     int out = frank_audio_init(FRANK_AUDIO_AUTO, RATE);
-    analog_ok = out >= 0;
+    /* HDMI is frank_audio's last choice (a board with no DAC or PWM: FN), and
+     * its HDMI ring is frank_video's, which nothing drains here: the sound
+     * then stays on this file's own ring */
+    analog_ok = out >= 0 && out != FRANK_AUDIO_HDMI;
     printf("audio: HDMI%s%s at %d Hz\n", analog_ok ? ", " : "", analog_ok ? frank_audio_name() : "", RATE);
     hstx_di_queue_set_audio_source(hdmi_source);
     /* the board's DAC by default (the PC edition's settings may say HDMI),
